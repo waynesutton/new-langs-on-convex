@@ -52,6 +52,13 @@ const list: Lang[] = [
     run: "mutation", where: IN_MUTATION, source: "ultra.txt", peek: [82, 92],
   },
   {
+    id: "metal", name: "Metal", by: "ParkerrDev", logo: "/logos/metal.svg",
+    about: "Built for coding agents, one layer above assembly. You can write rules for a function and have the compiler prove them.",
+    note: "Version 0.1.0, still experimental. I tested this code and didn’t write proofs for it. Metal keeps its memory private, so the timings include handing the bytes over eight at a time.",
+    site: "https://metal-lang.org/", docs: "https://github.com/ParkerrDev/metal-lang/blob/master/docs/language.md", repo: "https://github.com/ParkerrDev/metal-lang",
+    run: "mutation", where: IN_MUTATION, source: "metal.txt", peek: [70, 73],
+  },
+  {
     id: "mk", name: "Mk", by: "zerodayokay", logo: "/logos/mk.svg",
     about: "A native systems language where borrowing, allocation and errors all show in the function signature.",
     note: "It has no WebAssembly target, so Convex runs a static ARM Linux binary, cross-compiled from a Mac.",
@@ -75,9 +82,9 @@ const list: Lang[] = [
   {
     id: "ship", name: "Ship", by: "ship-lang.dev", logo: "/logos/ship.svg",
     about: "One language for native apps, terminals and the browser, with typed SQLite and local-first sync.",
-    note: "The compiler runs only on x86-64 Linux, so I built this in a cloud box and cross-compiled to ARM. That's why it has no build time here.",
+    note: "Ship saves code as S-expressions, and its book shows them in this syntax. This is Ship's own printout of the code that runs. The compiler needs x86-64 Linux, so there's no build time here.",
     site: "https://ship-lang.dev/", docs: "https://ship-lang.dev/book/",
-    run: "action", where: IN_ACTION, source: "ship.txt", peek: [55, 64],
+    run: "action", where: IN_ACTION, source: "ship.txt", peek: [56, 65],
   },
   {
     id: "rust", name: "Rust", by: "The Rust Project", logo: "/logos/rust.svg", familiar: true,
@@ -94,12 +101,6 @@ const list: Lang[] = [
     docs: "https://docs.convex.dev/understanding/best-practices/typescript",
     run: "mutation", where: "Runs as an ordinary Convex function. This is the baseline.", source: "typescript.txt", peek: [31, 35],
     parts: { clean: [5, 22], view: [24, 29], left: [31, 35] },
-  },
-  {
-    id: "rattle", name: "Rattle", by: "Anthropic research preview",
-    about: "A Rust-like language with proofs that reach down to the bytes of the finished program.",
-    note: "Its docs put the bootstrap at four to six hours on 12 cores with 32 GiB of memory.",
-    docs: "https://github.com/anthropics/rattle/tree/main/rattle/docs", repo: "https://github.com/anthropics/rattle", why: "Needs x86-64 Linux",
   },
   {
     id: "axiom", name: "Axiom", by: "Not public yet",

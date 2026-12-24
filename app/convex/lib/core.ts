@@ -8,6 +8,7 @@ export type Core = {
   left(flags: Uint8Array): number;
 };
 type Spec = (typeof specs)[string];
+type Shared = Extract<Spec, { inPtr: number }>;
 
 export const WASM_LANGS = ["typescript", ...Object.keys(specs)];
 const loaded = new Map<string, Core>([["typescript", { clean, view, left }]]);
@@ -17,12 +18,12 @@ export function core(lang: string): Core {
   if (hit) return hit;
   const spec = specs[lang];
   if (!spec) throw new Error("Unknown language");
-  const made = instantiate(spec);
+  const made = "packed" in spec ? packed(spec.mod) : instantiate(spec);
   loaded.set(lang, made);
   return made;
 }
 
-function instantiate({ mod, inPtr, outPtr, init }: Spec): Core {
+function instantiate({ mod, inPtr, outPtr, init }: Shared): Core {
   const e = new WebAssembly.Instance(mod, {}).exports as Record<string, any>;
   if (init) e[init]();
   // One extra page past the largest benchmark input, whatever the module asked for.
@@ -44,6 +45,42 @@ function instantiate({ mod, inPtr, outPtr, init }: Spec): Core {
     left(b) {
       put(b);
       return e.left(inPtr, b.length) >>> 0;
+    },
+  };
+}
+
+// Metal keeps its own memory private. Input and output cross through a shared buffer,
+// eight bytes per word, and one instance serves every call.
+function packed(mod: WebAssembly.Module): Core {
+  const e = new WebAssembly.Instance(mod, {}).exports as Record<string, any>;
+  const room = (n: number) => {
+    const short = n - e.memory.buffer.byteLength;
+    if (short > 0) e.memory.grow(Math.ceil(short / 65536));
+    return new Uint8Array(e.memory.buffer);
+  };
+  const feed = (b: Uint8Array) => {
+    const words = (b.length + 7) >> 3;
+    room(words * 8).set(b);
+    e["map.feed"](words);
+  };
+  const pull = (n: number) => {
+    const words = (n + 7) >> 3;
+    room(words * 8);
+    e["map.pull"](words);
+    return (e.memory.buffer as ArrayBuffer).slice(0, n);
+  };
+  return {
+    clean(b) {
+      feed(b);
+      return new Uint8Array(pull(e.clean(b.length)));
+    },
+    view(b, filter) {
+      feed(b);
+      return new Uint32Array(pull(e.view(b.length, filter) * 4));
+    },
+    left(b) {
+      feed(b);
+      return e.left(b.length);
     },
   };
 }

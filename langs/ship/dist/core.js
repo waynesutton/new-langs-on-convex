@@ -94,112 +94,92 @@ class ByteBuffer {
     for(let i=0;i<bytes.length;i+=2)this.data[start+i/2]=digit(bytes[i])*16+digit(bytes[i+1]);
   }
 }
-function f14(v232){
-const v241=f17(v232,((children)=>{const self=[f25,f26,f27];return self})([]));
-let v247=(0n);
-let v253=(0n);
-while((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[3](v253,v241)){
-{
-if((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](f21(v232,v253,((children)=>{const self=[f25,f26,f27];return self})([])),(48n))){
-(v247=checked(v247+(1n)),undefined);
-}else{
-undefined;
+function f14(v239){
+const v248=f17(v239,((children)=>{const self=[f25,f26,f27];return self})([]));
+let v254=(0n);
+let v260=(0n);
+while((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[3](v260,v248)){
+if((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](f21(v239,v260,((children)=>{const self=[f25,f26,f27];return self})([])),(48n))){
+(v254=checked(v254+(1n)),undefined);
 }
-(v253=checked(v253+(1n)),undefined);
+(v260=checked(v260+(1n)),undefined);
 }
+return v254;
 }
-return v247;
+function f15(v304,v307,v310){
+const v319=f17(v307,((children)=>{const self=[f25,f26,f27];return self})([]));
+let v325=(0n);
+while((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[3](v325,v319)){
+if((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](f21(v307,v325,((children)=>{const self=[f25,f26,f27];return self})([])),v310)){
+(v304).write('setUint32',null,Number(BigInt.asUintN(32,v325)),4,true);
 }
-function f15(v297,v300,v303){
-const v312=f17(v300,((children)=>{const self=[f25,f26,f27];return self})([]));
-let v318=(0n);
-while((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[3](v318,v312)){
-{
-if((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](f21(v300,v318,((children)=>{const self=[f25,f26,f27];return self})([])),v303)){
-(v297).write('setUint32',null,Number(BigInt.asUintN(32,v318)),4,true);
-}else{
-undefined;
-}
-(v318=checked(v318+(1n)),undefined);
+(v325=checked(v325+(1n)),undefined);
 }
 }
+function f16(v365,v368){
+const v377=new ByteBuffer();
+if((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[1](v368,(2n))){
+f15(v377,v365,(48n));
 }
-function f16(v358,v361){
-const v370=new ByteBuffer();
-if((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v361,(2n))){
-undefined;
-}else{
-f15(v370,v358,(48n));
+if((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[1](v368,(1n))){
+f15(v377,v365,(49n));
 }
-if((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v361,(1n))){
-undefined;
-}else{
-f15(v370,v358,(49n));
+return (v377).snapshot(true);
 }
-return (v370).snapshot(true);
-}
-function f94(v11222){
-const v11231=new ByteBuffer();
-const v11236=f17(v11222,((children)=>{const self=[f25,f26,f27];return self})([]));
-let v11242=false;
-let v11248=(0n);
-while((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[3](v11248,v11236)){
-{
-const v11262=f21(v11222,v11248,((children)=>{const self=[f25,f26,f27];return self})([]));
-if(f96(v11262)){
-(v11242=(((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[1](BigInt((v11231).length),(0n)),undefined);
+function f94(v11230){
+const v11239=new ByteBuffer();
+const v11244=f17(v11230,((children)=>{const self=[f25,f26,f27];return self})([]));
+let v11250=false;
+let v11256=(0n);
+while((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[3](v11256,v11244)){
+const v11268=f21(v11230,v11256,((children)=>{const self=[f25,f26,f27];return self})([]));
+if(f96(v11268)){
+(v11250=(((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[1](BigInt((v11239).length),(0n)),undefined);
 }else{
 {
-if(v11242){
-(v11231).write('setUint8',null,Number((v=>{if(v<0n||v>255n)throw Error('Int does not fit Byte');return v})((32n))),1,true);
-}else{
-undefined;
+if(v11250){
+(v11239).write('setUint8',null,Number((v=>{if(v<0n||v>255n)throw Error('Int does not fit Byte');return v})((32n))),1,true);
 }
-(v11242=false,undefined);
-(v11231).write('setUint8',null,Number(v11262),1,true);
+(v11250=false,undefined);
+(v11239).write('setUint8',null,Number(v11268),1,true);
 }
 }
-(v11248=checked(v11248+(1n)),undefined);
+(v11256=checked(v11256+(1n)),undefined);
 }
-}
-if((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[1](BigInt((v11231).length),(120n))){
+if((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[1](BigInt((v11239).length),(120n))){
 {
-let v11322=(120n);
-while(((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[1](v11322,(0n))?f95(BigInt((v11231).read('getUint8',v11322,1,true))):false)){
-(v11322=checked(v11322-(1n)),undefined);
+let v11327=(120n);
+while(((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[1](v11327,(0n))?f95(BigInt((v11239).read('getUint8',v11327,1,true))):false)){
+(v11327=checked(v11327-(1n)),undefined);
 }
-if(((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[1](v11322,(0n))?(((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](BigInt((v11231).read('getUint8',checked(v11322-(1n)),1,true)),(32n)):false)){
-(v11322=checked(v11322-(1n)),undefined);
-}else{
-undefined;
+if(((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[1](v11327,(0n))?(((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](BigInt((v11239).read('getUint8',checked(v11327-(1n)),1,true)),(32n)):false)){
+(v11327=checked(v11327-(1n)),undefined);
 }
-(v11231).truncate(v11322);
+(v11239).truncate(v11327);
 }
-}else{
-undefined;
 }
-return (v11231).snapshot(true);
+return (v11239).snapshot(true);
 }
-function f95(v11392){
-return ((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[2](v11392,(128n))?(((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[3](v11392,(192n)):false);
+function f95(v11398){
+return ((((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[2](v11398,(128n))?(((children)=>{const self=[(a,b)=>{const n=compare(a,b);return {0:n<0?0:n>0?2:1}},(a,b)=>compare(a,b)>0,(a,b)=>compare(a,b)>=0,(a,b)=>compare(a,b)<0,(a,b)=>compare(a,b)<=0];return self})([]))[3](v11398,(192n)):false);
 }
-function f96(v11413){
-return ((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v11413,(32n))?true:((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v11413,(9n))?true:((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v11413,(10n))?true:(((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v11413,(13n)))));
+function f96(v11422){
+return ((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v11422,(32n))?true:((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v11422,(9n))?true:((((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v11422,(10n))?true:(((children)=>{const self=[equal,(a,b)=>(a!==b)];return self})([]))[0](v11422,(13n)))));
 }
-function f17(v410,d0){
-return (d0)[1](v410);
+function f17(v415,d0){
+return (d0)[1](v415);
 }
-function f25(v1290,v1293){
-return BigInt(at(v1290,v1293));
+function f25(v1295,v1298){
+return BigInt(at(v1295,v1298));
 }
-function f26(v1311){
-return BigInt((v1311).length);
+function f26(v1316){
+return BigInt((v1316).length);
 }
-function f27(v1328){
-return v1328;
+function f27(v1333){
+return v1333;
 }
-function f21(v639,v642,d0){
-return (d0)[0](v639,v642);
+function f21(v644,v647,d0){
+return (d0)[0](v644,v647);
 }
 export { f14 as "Todo.left" };
 export { f15 as "Todo.push_matching" };

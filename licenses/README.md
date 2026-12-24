@@ -10,7 +10,7 @@ The programs in `langs/*/dist` and `app/convex/langs` contain compiled code from
 | Mk runtime | `langs/mk/dist` | MIT |
 | Parts of the Rust standard library | `langs/rust/dist/todo.wasm`, `app/convex/langs/rust.wasm` | MIT or Apache-2.0 |
 | Truss runtime, and a changed copy of its install script | `langs/truss` | Apache-2.0 |
-| Ultra and Ship compiler output | `langs/ultra`, `langs/ship` | I found no license file |
+| Ultra, Ship and Metal compiler output | `langs/ultra`, `langs/ship`, `langs/metal` | I found no license file for the compilers |
 | Instrument Sans and Martian Mono | `video/public` | OFL-1.1 |
 
 zerolang is Apache-2.0. Its module is hand-written bytes, so it has no runtime code in it.

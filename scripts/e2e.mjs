@@ -39,7 +39,7 @@ for (const p of ["bench:run", "bench:save", "bench:timeInMutation", "bench:check
   ok(`${p} refuses the public`, /Could not find|not find public|Server Error/i.test(got), got);
 }
 const same = " x \t y ";
-for (const lang of ["typescript", "rust", "zerolang", "blood", "ultra"]) {
+for (const lang of ["typescript", "rust", "zerolang", "blood", "ultra", "metal"]) {
   const k = key(); const t = (await add(k, same, lang)).title; ok(`${lang} saves a todo`, t === "x y" && (await list(k, lang)).todos[0]?.title === "x y", t);
 }
 await Promise.all(["mk", "truss", "alang", "ship"].map(async (lang) => {

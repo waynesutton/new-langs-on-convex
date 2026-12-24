@@ -1,4 +1,8 @@
 {
+  "metal": {
+    "lines": 62,
+    "size": 1997
+  },
   "rust": {
     "lines": 63,
     "size": 16799,
@@ -35,7 +39,7 @@
     "buildMs": 659
   },
   "ship": {
-    "lines": 58,
+    "lines": 59,
     "size": 273016
   },
   "typescript": {

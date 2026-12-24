@@ -14,6 +14,9 @@ workspace() {
 }
 workspace "$SRC/todo.sexp"
 $compile --target js > "$OUT/core.js"
+# Ship keeps source as Tree and its book shows Surface, so the site shows Ship's own Surface printout.
+# The sed drops the (add ...) around the module, which is an edit command and not part of the code.
+sed -e 1d -e '$ s/)$//' "$SRC/todo.sexp" | ship render - > "$OUT/todo.surface.txt"
 workspace "$SRC/todo.sexp" "$SRC/main.sexp"
 ship test apps/todo -t @live --mode=native
 $compile --target aarch64-linux-musl --opt 2 -o "$OUT/todo-aarch64-linux"

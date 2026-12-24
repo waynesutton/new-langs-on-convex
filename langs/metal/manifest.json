@@ -1,0 +1,2 @@
+{ "id": "metal", "version": "0.1.0 (cef6953a)", "kind": "wasm-batch", "artifact": "dist/todo.wasm",
+  "notes": "Metal 0.1.0 at commit cef6953a, wasm32 task with named batch exports. No imports. Needs WebAssembly multi-memory." }

@@ -4,6 +4,7 @@ import "./styles.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
+import { Changelog } from "./Changelog";
 import { Landing } from "./Landing";
 import { TodoApp } from "./TodoApp";
 import { applySavedTheme } from "./ui";
@@ -30,11 +31,13 @@ function App() {
     addEventListener("popstate", on);
     return () => removeEventListener("popstate", on);
   }, []);
-  const lang = LANGS.find((l) => l.run && `/${l.id}` === path.replace(/\/$/, ""));
+  const at = path.replace(/\/$/, "");
+  const lang = LANGS.find((l) => l.run && `/${l.id}` === at);
+  const log = at === "/changelog";
   useEffect(() => {
-    document.title = lang ? `Todo in ${lang.name}, on Convex` : "New languages on Convex: one todo app, many compilers";
-  }, [lang]);
-  return lang ? <TodoApp key={lang.id} lang={lang} /> : <Landing />;
+    document.title = lang ? `Todo in ${lang.name}, on Convex` : log ? "Changelog: new languages on Convex" : "New languages on Convex: one todo app, many compilers";
+  }, [lang, log]);
+  return lang ? <TodoApp key={lang.id} lang={lang} /> : log ? <Changelog /> : <Landing />;
 }
 
 createRoot(document.getElementById("root")!).render(

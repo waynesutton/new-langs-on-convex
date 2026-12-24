@@ -48,7 +48,7 @@ export function Race() {
           return (
             <li className="lane" key={r.id}>
               <span className="name" translate="no">{r.name}</span>
-              <span className="time">{moving && t ? <Pop>{ns(t)}</Pop> : ""}</span>
+              <span className="time">{moving && t ? <Pop>{ns(t)}</Pop> : moving ? "Can’t run here" : ""}</span>
               <span className={moving && t ? "runner go" : "runner"} style={{ transitionDuration: moving && t ? `${(t / best) * FASTEST_MS}ms` : "300ms" }}>
                 <span className={state === "timing" ? "bead wobble" : "bead"}><Mark lang={r} size={40} /></span>
               </span>

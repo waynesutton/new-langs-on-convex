@@ -17,7 +17,8 @@
         (let out (Std.Bytes.Buf.new))
         (let (mut i) start)
         (while (< i (Std.Bytes.len data))
-          (do (Std.Bytes.Buf.push_byte out (Std.Bytes.at data i)) (set i (+ i 1))))
+          (Std.Bytes.Buf.push_byte out (Std.Bytes.at data i))
+          (set i (+ i 1)))
         (Std.Bytes.Buf.take out)))
 
     (fn put ((data Std.Bytes)) (returns Unit) (effects Std.Console.Service)
@@ -45,7 +46,8 @@
         (let (mut sum) 0)
         (let (mut i) 0)
         (while (< i times)
-          (do (set sum (+ sum (work kind title flags))) (set i (+ i 1))))
+          (set sum (+ sum (work kind title flags)))
+          (set i (+ i 1)))
         (let took (- (Std.Time.Clock.Service.monotonic_nanos) start))
         (if (== sum -1) 0 took)))
 
@@ -58,9 +60,8 @@
         (let runs (Std.Array.Buf.new))
         (let (mut i) 0)
         (while (< i 21)
-          (do
-            (Std.Array.Buf.push runs (/ (batch kind title flags times) times))
-            (set i (+ i 1))))
+          (Std.Array.Buf.push runs (/ (batch kind title flags times) times))
+          (set i (+ i 1)))
         (Std.Array.at (Std.Array.sort (Std.Array.Buf.take runs)) 10)))
 
     (fn (program) main ((_args (Std.Array String))) (returns Std.Exit)

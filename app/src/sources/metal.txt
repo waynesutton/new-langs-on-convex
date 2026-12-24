@@ -1,0 +1,76 @@
+# The todo core in Metal. Convex feeds the input in, calls one function, then pulls the result out.
+task {
+  buf input[131072];
+  buf out[524288];
+  var fed;
+  var sent;
+
+  # Metal keeps its memory private, so bytes cross eight at a time, packed in one word.
+  proc feed(word) {
+    store64(input, fed, bitcast_u64(word));
+    fed += 8;
+    return 0;
+  }
+
+  proc pull() {
+    let word = load64(out, sent);
+    sent += 8;
+    return bitcast_i64(word);
+  }
+
+  # Tidies a title of n bytes and returns its new length.
+  proc clean(n) {
+    fed = 0;
+    sent = 0;
+    var size = 0;
+    var gap = 0;
+    var i = 0;
+    while i < n {
+      let c = input[i];
+      if c == 32 || c == 9 || c == 10 || c == 13 {
+        if size > 0 { gap = 1; }
+      } else {
+        if gap != 0 { out[size] = 32; size += 1; gap = 0; }
+        out[size] = c;
+        size += 1;
+      }
+      i += 1;
+    }
+    # Cut at 120 bytes, moving left so no character is split.
+    if size > 120 {
+      size = 120;
+      while size > 0 && bit(out[size], 192) == 128 { size -= 1; }
+      if size > 0 && out[size - 1] == 32 { size -= 1; }
+    }
+    return size;
+  }
+
+  # Appends the position of every todo with this flag and returns the new count.
+  proc pick(n, flag, start) {
+    var count = start;
+    var i = 0;
+    while i < n {
+      if input[i] == flag { store32(out, count * 4, i); count += 1; }
+      i += 1;
+    }
+    return count;
+  }
+
+  # Open todos first, then done ones. Filter 1 hides done, filter 2 hides open.
+  proc view(n, filter) {
+    fed = 0;
+    sent = 0;
+    var count = 0;
+    if filter != 2 { count = pick(n, 48, count); }
+    if filter != 1 { count = pick(n, 49, count); }
+    return count;
+  }
+
+  # Counts the open todos.
+  proc left(n) {
+    fed = 0;
+    return countbyte(input, 0, n, 48);
+  }
+
+  proc main() { return 0; }
+}

@@ -26,6 +26,15 @@ export async function load(id) {
       view: (b, f) => { put(b); const n = e[x.view](m.inPtr, b.length, f, m.outPtr); return new Uint32Array(mem().slice(m.outPtr, m.outPtr + n * 4).buffer); },
       left: (b) => { put(b); return e[x.left](m.inPtr, b.length) >>> 0; } };
   }
+  // Metal keeps its own memory private. Input and output cross through a shared buffer, eight bytes per word.
+  if (m.kind === "wasm-batch") {
+    const bytes = readFileSync(dir + m.artifact), mod = new WebAssembly.Module(bytes), e = new WebAssembly.Instance(mod).exports;
+    const room = (n) => { const short = n - e.memory.buffer.byteLength; if (short > 0) e.memory.grow(Math.ceil(short / 65536)); return new Uint8Array(e.memory.buffer); };
+    const feed = (b) => { const words = (b.length + 7) >> 3; room(words * 8).set(b); e["map.feed"](words); };
+    const pull = (n) => { const words = (n + 7) >> 3; room(words * 8); e["map.pull"](words); return new Uint8Array(e.memory.buffer).slice(0, n); };
+    return { kind: "wasm-batch", size: bytes.length, gz: gzipSync(bytes, { level: 9 }).length, imports: WebAssembly.Module.imports(mod).length,
+      clean: (b) => { feed(b); return pull(e.clean(b.length)); }, view: (b, f) => { feed(b); return new Uint32Array(pull(e.view(b.length, f) * 4).buffer); }, left: (b) => { feed(b); return e.left(b.length); } };
+  }
   if (m.kind === "native") {
     const bytes = readFileSync(dir + m.artifact);
     const run = (head, b) => { const r = spawnSync(`${root}scripts/box.sh`, [dir + m.artifact], { input: Buffer.concat([Buffer.from(head), b]), maxBuffer: 1 << 26 });

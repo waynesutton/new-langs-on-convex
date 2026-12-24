@@ -2,6 +2,7 @@ import { useLayoutEffect } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import { LANGS, type Lang } from "./data/languages";
+import playground from "./data/rattle.json";
 import { Race } from "./Race";
 import { excerpt, useSource } from "./SourceView";
 import { Versus } from "./Versus";
@@ -17,10 +18,10 @@ const METRICS: { value: Metric; label: string; about: string }[] = [
   { value: "lines", label: "Lines", about: "Lines of source for the todo core, without blanks or comments." },
 ];
 const fmt = (m: Metric, n: number) => (m === "size" ? bytes(n) : m === "lines" ? `${n}` : m === "buildMs" ? ns(n * 1e6) : ns(n));
-const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const MISSING: Partial<Record<Metric, string>> = {
   size: "TypeScript ships inside the app bundle.",
-  buildMs: "Ship builds on Linux. TypeScript has no build.",
+  buildMs: "Ship and Metal build on Linux. TypeScript has no build.",
 };
 // Plain words for the units on screen, because µs means nothing to most people.
 const TIMES = "µs is a microsecond, a millionth of a second. 1,000\u00a0ns make 1\u00a0µs, and 1,000\u00a0µs make 1\u00a0ms.";
@@ -48,7 +49,7 @@ function Results() {
   // Mutations and actions run on different machines, so their times never share a ranking.
   const groups = onConvex
     ? [
-        { title: "Inside a mutation", about: "These timings barely move between runs.", rows: rows.filter((r) => r.l.run === "mutation") },
+        { title: "Inside a mutation", about: "These move by up to about 25% between runs.", rows: rows.filter((r) => r.l.run === "mutation") },
         { title: "Inside an action", about: "These are rough. The same program moved up to 5x.", rows: rows.filter((r) => r.l.run === "action") },
       ]
     : [{ title: `First ${WORDS[HALF]}`, about: `Ranked across all ${WORDS[RUNNING.length]}.`, rows: rows.slice(0, HALF) }, { title: `The other ${WORDS[RUNNING.length - HALF]}`, about: MISSING[metric] ?? `Same scale as the first ${WORDS[HALF]}.`, rows: rows.slice(HALF) }];
@@ -88,7 +89,7 @@ function Results() {
       </p>
       <p className="about">
         {onConvex && <>Compare within a group, not across: the two groups ran on different Convex machines. Between sessions Mk sorted in 19 to 91&nbsp;µs, and Ship in 112 to 585&nbsp;µs. </>}
-        Every language passed the same 435 checks.
+        All {WORDS[RUNNING.length]} apps passed the same 435 checks. <a href="#rattle">See how Rattle did in the playground.</a>
       </p>
     </section>
   );
@@ -134,6 +135,36 @@ function Languages() {
   );
 }
 
+// The playground runs outside Convex, so its results never enter the speed rankings.
+function Rattle() {
+  return (
+    <section id="rattle" aria-labelledby="rattle-h">
+      <div className="rattle-copy">
+        <h2 id="rattle-h">Rattle passed all 435 checks</h2>
+        <p>I tested Anthropic’s Rattle in <Out href="https://rattleplayground.dev/">Rattle Playground</Out>, built by <Out href="https://x.com/mabon_gwyn">Mabon Gwyn</Out>. The compiler also verified a proof that the counter returns the exact number of open todos.</p>
+        <p className="soft">Rattle targets x86-64 Linux. Our Convex actions run on ARM64, so Rattle has no app or timing here.</p>
+        <div className="textlinks">
+          <Out href="https://x.com/mabon_gwyn/status/2136121652970700818">Mabon’s post</Out>
+          <Out href="https://rattleplayground.dev/blog">How he built it</Out>
+          <Out href="https://github.com/anthropics/rattle/tree/main/rattle/docs">Rattle docs</Out>
+          <Out href="https://github.com/anthropics/rattle">Rattle repo</Out>
+        </div>
+      </div>
+      <div className="rattle-checks">
+        <dl>
+          <div><dt>Clean titles</dt><dd>224/224</dd></div>
+          <div><dt>Sort and filter todos</dt><dd>110/110</dd></div>
+          <div><dt>Count open todos</dt><dd>101/101</dd></div>
+        </dl>
+        <div className="actions">
+          <Out href={playground.todo} className="btn solid">Try cleanup and sorting</Out>
+          <Out href={playground.counter} className="btn">Try the counter proof</Out>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Landing() {
   // The page renders after the browser looked for the #section in the address, so go there now.
   useLayoutEffect(() => {
@@ -145,20 +176,22 @@ export function Landing() {
       <a className="skip" href="#main">Skip to content</a>
       <header className="bar">
         <span className="brand"><img src="/favicon.svg" alt="" width="28" height="28" /><span>Lang bench</span></span>
-        <nav aria-label="Page"><a href="#results">Results</a><a href="#rust">Rust vs TS</a><a href="#apps">Languages</a><a href="#method">Method</a></nav>
+        <nav aria-label="Page"><a href="#results">Results</a><a href="#rust">Rust vs TS</a><a href="#apps">Languages</a><a href="#rattle">Rattle</a><a href="#method">Method</a></nav>
         <ThemeSwitch />
       </header>
       <main id="main">
         <div className="hero">
           <div className="pitch">
             <h1>One&nbsp;todo&nbsp;app, {WORDS[RUNNING.length]} languages, all on Convex</h1>
-            <p>Convex functions can run WebAssembly, and Convex actions can run a Linux program. So I rebuilt the same todo core in languages most people haven’t tried yet, and timed them. {fresh[0].toUpperCase() + fresh.slice(1)} are new. Rust and TypeScript are there as something familiar to compare with.</p>
+            <p>I built the same todo app in {fresh} new languages, plus Rust and TypeScript. I timed how fast each could sort 10,000 todos and count the open ones.</p>
+            <p><a href="#rattle">Rattle passed all 435 checks in the playground.</a></p>
           </div>
           <Race />
         </div>
         <Results />
         <Versus />
         <Languages />
+        <Rattle />
         <section id="method" aria-labelledby="method-h">
           <h2 id="method-h">How it works</h2>
           <div className="method">
@@ -169,6 +202,7 @@ export function Landing() {
           </div>
           <div className="limits">
             <p>These are small kernels, so they measure tight loops and startup. They don’t tell you which language to build a company on. Several of these projects, including Blood, Ship and Rattle, say they aren’t ready for production.</p>
+            <p>For a wider comparison, the <Out href="https://language-index.parkerhunt.me/">Agentic Language Index</Out> ranks 94 languages on 96 small programs. Metal’s author runs it, and Metal is first. It times whole programs on one laptop, so its numbers don’t line up with these.</p>
             <p>Lists belong to your browser, hold 30 todos, and are cleared every hour.</p>
           </div>
         </section>
@@ -193,7 +227,7 @@ export function Landing() {
       </main>
       <footer>
         <nav className="textlinks" aria-label="Todo apps">{RUNNING.map((l) => <Link key={l.id} to={`/${l.id}`} translate="no">{l.name}</Link>)}</nav>
-        <p>This site is in alpha testing, so expect changes. The code is <Out href="https://github.com/waynesutton/new-langs-on-convex">on GitHub</Out> under the <Out href="https://github.com/waynesutton/new-langs-on-convex/blob/main/LICENSE">MIT license</Out>.</p>
+        <p>This site is in alpha testing, so expect changes. The code is <Out href="https://github.com/waynesutton/new-langs-on-convex">on GitHub</Out> under the <Out href="https://github.com/waynesutton/new-langs-on-convex/blob/main/LICENSE">MIT license</Out>. The <Link to="/changelog">changelog</Link> lists what I tested and fixed.</p>
         <p>Built on <Out href="https://docs.convex.dev/functions/runtimes#running-webassembly">Convex</Out> with <Out href="https://www.convex.dev/components/static-hosting">static hosting</Out> and the <Out href="https://www.convex.dev/components/rate-limiter">rate limiter</Out>. Logos belong to their projects.</p>
       </footer>
     </div>

@@ -18,3 +18,10 @@ work.
 
 <!-- To turn this off, run npx convex ai-files disable. -->
 <!-- END:convex-agent-rules -->
+
+## Changelog
+
+When you test a language, change how something is timed, or fix a language or a
+result, add an entry at the top of `src/data/changelog.ts` in the same commit.
+Nothing else goes in it: no design, copy, share image, hosting or repo news. Use
+only numbers from a real run or a `langs/<id>/NOTES.md`.

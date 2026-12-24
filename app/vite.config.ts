@@ -10,7 +10,8 @@ const wasmModules = (): Plugin => ({
   load(id) {
     if (!id.endsWith(".wasm")) return;
     const b64 = readFileSync(id).toString("base64");
-    return `export default new WebAssembly.Module(Uint8Array.from(atob("${b64}"), (c) => c.charCodeAt(0)));`;
+    // A browser that can't read one module still races the rest.
+    return `let mod; try { mod = new WebAssembly.Module(Uint8Array.from(atob("${b64}"), (c) => c.charCodeAt(0))); } catch {} export default mod;`;
   },
 });
 

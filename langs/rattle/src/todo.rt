@@ -1,0 +1,57 @@
+#![dialect(Rust)]
+
+fn clean(title: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut gap = false;
+    for &b in title {
+        if b == 32 || b == 9 || b == 10 || b == 13 {
+            gap = !out.is_empty();
+        } else {
+            if gap {
+                out.push(32);
+                gap = false;
+            }
+            out.push(b);
+        }
+    }
+    if out.len() > 120 {
+        // Back up to the start of a character if the cut falls inside it.
+        let mut end = 120;
+        while end > 0 && (out[end] & 0xc0) == 0x80 {
+            end -= 1;
+        }
+        if end > 0 && out[end - 1] == 32 {
+            end -= 1;
+        }
+        out.truncate(end);
+    }
+    out
+}
+
+fn view(flags: &[u8], filter: u8) -> Vec<u32> {
+    // Two passes keep creation order within each group.
+    let mut order = Vec::new();
+    if filter != 2 {
+        for (i, &flag) in flags.iter().enumerate() {
+            if flag == b'0' {
+                order.push(i as u32);
+            }
+        }
+    }
+    if filter != 1 {
+        for (i, &flag) in flags.iter().enumerate() {
+            if flag == b'1' {
+                order.push(i as u32);
+            }
+        }
+    }
+    order
+}
+
+fn main() {
+    let title = clean("  Buy  \t café beans  ".as_bytes());
+    println!("Title: {}", String::from_utf8(title).unwrap());
+    println!("Open first: {:?}", view(b"0110", 0));
+    println!("Open only: {:?}", view(b"0110", 1));
+    println!("Done only: {:?}", view(b"0110", 2));
+}

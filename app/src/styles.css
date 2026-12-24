@@ -86,6 +86,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 112px; }
 .hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: center; background: var(--go); color: var(--on-go); border-radius: 36px; padding: 56px; }
 .pitch { display: grid; gap: 24px; }
 .pitch p { max-width: 44ch; }
+.pitch a { display: inline-block; font-weight: 700; padding: 10px 0; margin: -10px 0; }
 .race { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; }
 .lanes { grid-column: 1 / -1; display: grid; gap: 10px; }
 .race .lane { background: var(--go-deep); }
@@ -138,14 +139,32 @@ pre { font-size: .8125rem; line-height: 1.7; tab-size: 4; overflow: auto; oversc
 .side pre { height: 420px; }
 .side .actions { grid-column: 1; }
 
+#rattle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 24px 56px; }
+.rattle-copy { display: grid; gap: 12px; max-width: 62ch; }
+.rattle-checks { background: var(--surface); padding: 28px 32px 32px; border-radius: 24px; }
+.rattle-checks dl { display: grid; gap: 16px; }
+.rattle-checks dl div { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.rattle-checks dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rattle-checks dd::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; background: var(--go); }
+.rattle-checks .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 24px; }
 .method { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 28px 0 40px; }
 .method h3, .waiting h3 { margin-bottom: 6px; }
 .limits { display: grid; gap: 12px; max-width: 68ch; color: var(--soft); }
-.waiting { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 28px; }
+.waiting { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 28px; }
 .waiting .soft { margin-bottom: 10px; }
 .textlinks { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .textlinks a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
 footer { margin-top: 112px; display: grid; gap: 12px; color: var(--soft); font-size: var(--t4); }
+
+.log { max-width: 1040px; }
+.log main { gap: 72px; margin-top: 40px; }
+.loghead { display: grid; gap: 16px; }
+.day { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 28px 40px; }
+.day ul { display: grid; gap: 36px; }
+.day li { display: grid; gap: 4px; max-width: 68ch; }
+@media (max-width: 760px) { .day { grid-template-columns: minmax(0, 1fr); } }
+.marks { display: flex; flex-wrap: wrap; gap: 0 4px; margin-left: -6px; }
+.marks a { display: grid; place-items: center; width: 44px; height: 44px; }
 
 /* The todo apps */
 .app { max-width: 1040px; }
@@ -209,13 +228,16 @@ footer { margin-top: 112px; display: grid; gap: 12px; color: var(--soft); font-s
 @media (max-width: 980px) {
   main { gap: 88px; }
   .hero { padding: 40px; }
-  .groups { grid-template-columns: minmax(0, 1fr); }
+  .groups, #rattle { grid-template-columns: minmax(0, 1fr); }
   .method { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .versus { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .side pre { height: auto; max-height: 420px; }
   .explorer { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .app main { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 760px) {
+  .bar nav a[href="#rattle"] { display: none; }
 }
 @media (max-width: 640px) {
   .page { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
@@ -239,6 +261,9 @@ footer { margin-top: 112px; display: grid; gap: 12px; color: var(--soft); font-s
   .profile { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .actions { grid-column: 1; }
   .actions .solid { width: 100%; min-height: 50px; }
+  .rattle-copy .textlinks { display: grid; grid-template-columns: repeat(2, max-content); gap: 0 24px; }
+  .rattle-checks { padding: 20px 16px 24px; }
+  .rattle-checks .actions { grid-template-columns: minmax(0, 1fr); }
   .method, .waiting { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .app main { margin-top: 12px; }
   .apphead { gap: 14px; }
