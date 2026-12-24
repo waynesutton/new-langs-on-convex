@@ -139,7 +139,7 @@ export function Landing() {
   useLayoutEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
   }, []);
-  const fresh = RUNNING.filter((l) => !l.familiar).length;
+  const fresh = WORDS[RUNNING.filter((l) => !l.familiar).length];
   return (
     <div className="page">
       <a className="skip" href="#main">Skip to content</a>
@@ -151,8 +151,8 @@ export function Landing() {
       <main id="main">
         <div className="hero">
           <div className="pitch">
-            <h1>One todo app, {WORDS[fresh] ?? fresh} new languages, all on Convex</h1>
-            <p>Convex functions can run WebAssembly, and Convex actions can run a Linux program. So I rebuilt the same todo core in languages most people haven’t tried yet, and timed them. Rust and TypeScript make it nine, so you have something familiar to compare with.</p>
+            <h1>One&nbsp;todo&nbsp;app, {WORDS[RUNNING.length]} languages, all on Convex</h1>
+            <p>Convex functions can run WebAssembly, and Convex actions can run a Linux program. So I rebuilt the same todo core in languages most people haven’t tried yet, and timed them. {fresh[0].toUpperCase() + fresh.slice(1)} are new. Rust and TypeScript are there as something familiar to compare with.</p>
           </div>
           <Race />
         </div>

@@ -1,10 +1,10 @@
 # new-langs-on-convex
 
-The same todo app written in seven new programming languages, all running on one [Convex](https://convex.dev) deployment. TypeScript is the baseline, and Rust is there as a second familiar language to compare with.
+The same todo app written in nine programming languages, all running on one [Convex](https://convex.dev) deployment. Seven are new. TypeScript is the baseline, and Rust is there as a second familiar language to compare with.
 
 **Live: https://tremendous-rook-16.convex.site**
 
-[![One todo app, seven new languages, all on Convex. The first line of the same function in each language.](app/public/og.png)](https://tremendous-rook-16.convex.site)
+[![One todo app, nine languages, all on Convex. The first line of the same function in each language.](app/public/og.png)](https://tremendous-rook-16.convex.site)
 
 Convex queries and mutations can import a `.wasm` file and call it. Convex Node actions can start a Linux program. That covers both kinds of output these compilers produce, so each language gets a real app with a database behind it.
 
