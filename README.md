@@ -121,3 +121,7 @@ licenses/    licenses for the compiled code in this repo
 This measures small loops. It won't tell you which language to pick for a real project, and several of these say they aren't ready for production. The action programs read visitor text, so keep secrets out of that deployment. [`app/SECURITY.md`](app/SECURITY.md) has the rest.
 
 Rattle, Axiom and potetolang are on the site without an app. Rattle's docs put its bootstrap at 4 to 6 hours on 12 cores with 32 GiB of memory, and I found nothing to download for the other two.
+
+## License
+
+[MIT](LICENSE) for the code in this repo. The compiled language runtimes, fonts and logos belong to their projects. [`licenses/`](licenses/README.md) lists them.
