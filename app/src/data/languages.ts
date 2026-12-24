@@ -1,5 +1,6 @@
 import measured from "./measured.json";
 
+export type Fn = "view" | "left" | "clean";
 export type Lang = {
   id: string;
   name: string;
@@ -16,6 +17,10 @@ export type Lang = {
   source?: string;
   // First and last line of the counting function in the source file.
   peek?: [number, number];
+  // The same, for each of the three functions. Only the side by side needs it.
+  parts?: Record<Fn, [number, number]>;
+  // Known to most readers, so it is a yardstick and not one of the new languages.
+  familiar?: boolean;
   size?: number;
   buildMs?: number;
   lines?: number;
@@ -75,11 +80,20 @@ const list: Lang[] = [
     run: "action", where: IN_ACTION, source: "ship.txt", peek: [55, 64],
   },
   {
-    id: "typescript", name: "TypeScript", by: "The baseline",
+    id: "rust", name: "Rust", by: "The Rust Project", logo: "/logos/rust.svg", familiar: true,
+    about: "The systems language you’ve probably heard of. Here to give you something familiar to measure the new ones against.",
+    note: "Everyday Rust with the standard library and no crates, in a release build. Most of the 16.8 KB is the standard library: without it, the same code is about 1 KB.",
+    site: "https://www.rust-lang.org/", docs: "https://doc.rust-lang.org/rustc/platform-support/wasm32-unknown-unknown.html", repo: "https://github.com/rust-lang/rust",
+    run: "mutation", where: IN_MUTATION, source: "rust.txt", peek: [55, 57],
+    parts: { clean: [10, 37], view: [39, 53], left: [55, 57] },
+  },
+  {
+    id: "typescript", name: "TypeScript", by: "The baseline", familiar: true,
     about: "The same todo core written the way you'd normally write a Convex function.",
     note: "It moves no bytes in or out of a module, which the others have to do on every call.",
     docs: "https://docs.convex.dev/understanding/best-practices/typescript",
     run: "mutation", where: "Runs as an ordinary Convex function. This is the baseline.", source: "typescript.txt", peek: [31, 35],
+    parts: { clean: [5, 22], view: [24, 29], left: [31, 35] },
   },
   {
     id: "rattle", name: "Rattle", by: "Anthropic research preview",

@@ -1,6 +1,6 @@
 # new-langs-on-convex
 
-The same todo app written in seven new programming languages, all running on one [Convex](https://convex.dev) deployment. TypeScript is the baseline.
+The same todo app written in seven new programming languages, all running on one [Convex](https://convex.dev) deployment. TypeScript is the baseline, and Rust is there as a second familiar language to compare with.
 
 **Live: https://tremendous-rook-16.convex.site**
 
@@ -10,18 +10,21 @@ Convex queries and mutations can import a `.wasm` file and call it. Convex Node 
 
 ## Results
 
-Timings are from the live Convex deployment. Every language passes the same 435 test cases.
+Timings are from the live Convex deployment. Mutation rows are timed inside real mutations. Every language passes the same 435 test cases.
 
 | Language | Runs in | Sort 10,000 todos | Count 10,000 | Tidy one title | Size | Lines |
 |---|---|---:|---:|---:|---:|---:|
-| [zerolang](https://zerolang.ai) | mutation | 32.0 µs | 473 ns | 620 ns | 884 B | 350 |
-| [Blood](https://blood-lang.org/) | mutation | 45.7 µs | 8.7 µs | 595 ns | 4.9 KB | 61 |
-| TypeScript | mutation | 99.2 µs | 32.2 µs | 772 ns | in the bundle | 31 |
-| [Ultra](https://ultra.leostera.dev/) | mutation | 145 µs | 25.2 µs | 848 ns | 3.0 KB | 90 |
+| [zerolang](https://zerolang.ai) | mutation | 33.0 µs | 424 ns | 592 ns | 884 B | 350 |
+| [Blood](https://blood-lang.org/) | mutation | 44.9 µs | 8.7 µs | 589 ns | 4.9 KB | 61 |
+| [Rust](https://www.rust-lang.org/) | mutation | 51.6 µs | 6.7 µs | 568 ns | 16.8 KB | 63 |
+| TypeScript | mutation | 84.4 µs | 37.1 µs | 830 ns | in the bundle | 31 |
+| [Ultra](https://ultra.leostera.dev/) | mutation | 145 µs | 25.4 µs | 824 ns | 3.0 KB | 90 |
 | [Mk](https://zerodayokay.github.io/Mk-Lang/) | action | 19.3 µs | 3.0 µs | 46 ns | 92.8 KB | 73 |
 | [Truss](https://github.com/finiteloop/truss) | action | 220 µs | 16.1 µs | 805 ns | 11.5 KB | 261 |
 | [Ship](https://ship-lang.dev/) | action | 566 µs | 35.2 µs | 172 ns | 273 KB | 58 |
 | [Alang](https://agentlanguage.github.io/alang/) | action | 36 ms | 975 ns | 51.6 µs | 21.2 MB | 28 |
+
+[Rust and TypeScript side by side](https://tremendous-rook-16.convex.site/#rust), with the code for all three functions.
 
 Don't rank action rows against mutation rows. They run on different machines. Action timings also moved up to 5x between sessions, and I haven't found out why. Mk sorted in 19 to 91 µs.
 
@@ -44,7 +47,7 @@ The compiled programs are in the repo, so you don't need any of the compilers.
 A new deployment has no results until you measure them:
 
 ```sh
-npx convex run bench:run                       # zerolang, Blood, Ultra and TypeScript
+npx convex run bench:run                       # zerolang, Blood, Rust, Ultra and TypeScript
 node ../scripts/bench-actions.mjs 7            # Mk, Truss, Ship and Alang, median of 7 runs
 ```
 
@@ -69,7 +72,7 @@ pub fn left(flags: [u8]) -> u32 {
 }
 ```
 
-**In a mutation.** zerolang, Blood and Ultra compile to WebAssembly. [`app/convex/langs/index.ts`](app/convex/langs/index.ts) imports the modules, and [`app/convex/todos.ts`](app/convex/todos.ts) calls them in the same transaction that writes the todo.
+**In a mutation.** zerolang, Blood, Rust and Ultra compile to WebAssembly. [`app/convex/langs/index.ts`](app/convex/langs/index.ts) imports the modules, and [`app/convex/todos.ts`](app/convex/todos.ts) calls them in the same transaction that writes the todo.
 
 **In an action.** Mk, Truss, Ship and Alang are static ARM Linux programs, stored as gzipped base64. [`app/convex/native.ts`](app/convex/native.ts) unpacks one to `/tmp`, runs it, then saves the result in one mutation. If another tab wrote first, it recomputes from the fresh list.
 

@@ -8,6 +8,7 @@ The programs in `langs/*/dist` and `app/convex/langs` contain compiled code from
 | Go runtime and `wasm_exec.js` | `langs/alang` | BSD-3-Clause |
 | Blood runtime | `langs/blood/todo.wasm` | MIT |
 | Mk runtime | `langs/mk/dist` | MIT |
+| Parts of the Rust standard library | `langs/rust/dist/todo.wasm`, `app/convex/langs/rust.wasm` | MIT or Apache-2.0 |
 | Truss runtime, and a changed copy of its install script | `langs/truss` | Apache-2.0 |
 | Ultra and Ship compiler output | `langs/ultra`, `langs/ship` | I found no license file |
 | Instrument Sans and Martian Mono | `video/public` | OFL-1.1 |

@@ -1,8 +1,10 @@
+import { useLayoutEffect } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import { LANGS, type Lang } from "./data/languages";
 import { Race } from "./Race";
-import { useSource } from "./SourceView";
+import { excerpt, useSource } from "./SourceView";
+import { Versus } from "./Versus";
 import { bytes, Link, Mark, ns, Out, Segments, ThemeSwitch, useParam } from "./ui";
 
 type Metric = "view10kNs" | "left10kNs" | "cleanNs" | "size" | "buildMs" | "lines";
@@ -15,7 +17,7 @@ const METRICS: { value: Metric; label: string; about: string }[] = [
   { value: "lines", label: "Lines", about: "Lines of source for the todo core, without blanks or comments." },
 ];
 const fmt = (m: Metric, n: number) => (m === "size" ? bytes(n) : m === "lines" ? `${n}` : m === "buildMs" ? ns(n * 1e6) : ns(n));
-const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const MISSING: Partial<Record<Metric, string>> = {
   size: "TypeScript ships inside the app bundle.",
   buildMs: "Ship builds on Linux. TypeScript has no build.",
@@ -29,6 +31,7 @@ const UNITS: Record<Metric, string> = {
   lines: "",
 };
 const times = (n: number) => (n < 1.05 ? "about even" : `${n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString("en-US")}x`);
+const HALF = Math.ceil(LANGS.filter((l) => l.run).length / 2);
 const RUNNING = LANGS.filter((l) => l.run);
 const NOT_RUNNING = LANGS.filter((l) => !l.run);
 
@@ -48,7 +51,7 @@ function Results() {
         { title: "Inside a mutation", about: "These timings barely move between runs.", rows: rows.filter((r) => r.l.run === "mutation") },
         { title: "Inside an action", about: "These are rough. The same program moved up to 5x.", rows: rows.filter((r) => r.l.run === "action") },
       ]
-    : [{ title: "First four", about: "Ranked across all eight.", rows: rows.slice(0, 4) }, { title: "The other four", about: MISSING[metric] ?? "Same scale as the first four.", rows: rows.slice(4) }];
+    : [{ title: `First ${WORDS[HALF]}`, about: `Ranked across all ${WORDS[RUNNING.length]}.`, rows: rows.slice(0, HALF) }, { title: `The other ${WORDS[RUNNING.length - HALF]}`, about: MISSING[metric] ?? `Same scale as the first ${WORDS[HALF]}.`, rows: rows.slice(HALF) }];
   return (
     <section id="results" aria-labelledby="results-h">
       <div className="sectionhead">
@@ -95,11 +98,7 @@ function Languages() {
   const [id, setId] = useParam("code", RUNNING.map((l) => l.id), "blood");
   const l = RUNNING.find((r) => r.id === id)!;
   const source = useSource(l.source);
-  const [from, to] = l.peek ?? [1, 1];
-  const lines = source.split("\n").slice(from - 1, to);
-  // Drop the indent the function had inside its module.
-  const indent = Math.min(...lines.filter((s) => s.trim()).map((s) => s.length - s.trimStart().length));
-  const code = lines.map((s) => s.slice(indent)).join("\n");
+  const code = excerpt(source, l.peek ?? [1, 1]);
   return (
     <section id="apps" aria-labelledby="apps-h">
       <h2 id="apps-h">Same function, {WORDS[RUNNING.length] ?? RUNNING.length} languages</h2>
@@ -136,24 +135,29 @@ function Languages() {
 }
 
 export function Landing() {
-  const fresh = RUNNING.length - 1; // TypeScript is the baseline, not a new language.
+  // The page renders after the browser looked for the #section in the address, so go there now.
+  useLayoutEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  }, []);
+  const fresh = RUNNING.filter((l) => !l.familiar).length;
   return (
     <div className="page">
       <a className="skip" href="#main">Skip to content</a>
       <header className="bar">
         <span className="brand"><img src="/favicon.svg" alt="" width="28" height="28" /><span>Lang bench</span></span>
-        <nav aria-label="Page"><a href="#results">Results</a><a href="#apps">Languages</a><a href="#method">Method</a></nav>
+        <nav aria-label="Page"><a href="#results">Results</a><a href="#rust">Rust vs TS</a><a href="#apps">Languages</a><a href="#method">Method</a></nav>
         <ThemeSwitch />
       </header>
       <main id="main">
         <div className="hero">
           <div className="pitch">
             <h1>One todo app, {WORDS[fresh] ?? fresh} new languages, all on Convex</h1>
-            <p>Convex functions can run WebAssembly, and Convex actions can run a Linux program. So I rebuilt the same todo core in languages most people haven’t tried yet, and timed them.</p>
+            <p>Convex functions can run WebAssembly, and Convex actions can run a Linux program. So I rebuilt the same todo core in languages most people haven’t tried yet, and timed them. Rust and TypeScript make it nine, so you have something familiar to compare with.</p>
           </div>
           <Race />
         </div>
         <Results />
+        <Versus />
         <Languages />
         <section id="method" aria-labelledby="method-h">
           <h2 id="method-h">How it works</h2>
@@ -161,7 +165,7 @@ export function Landing() {
             <div><h3>One spec</h3><p>Three functions: tidy a title, put todos in order, count what’s left. No AI in the app.</p></div>
             <div><h3>One test set</h3><p>435 cases, including emoji sitting on the 120-byte cut. A language gets an app only if it passes all of them.</p></div>
             <div><h3>Two ways in</h3><p>WebAssembly modules run inside the mutation or query itself. Native programs run in a Convex action, which saves the result in one mutation.</p></div>
-            <div><h3>Real timings</h3><p>Convex numbers are the median of 21 batches on this Convex production deployment. Action rows are the median of seven runs. The race runs in your browser.</p></div>
+            <div><h3>Real timings</h3><p>Mutation rows are timed inside real mutations on this deployment, as the median of three runs of 21 batches. Action rows are the median of seven runs. The race runs in your browser.</p></div>
           </div>
           <div className="limits">
             <p>These are small kernels, so they measure tight loops and startup. They don’t tell you which language to build a company on. Several of these projects, including Blood, Ship and Rattle, say they aren’t ready for production.</p>

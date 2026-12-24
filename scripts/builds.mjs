@@ -8,6 +8,7 @@ const sh = (c, env = {}) => { const r = spawnSync("/bin/sh", ["-c", c], { env: {
 const jobs = {
   zerolang: [5, () => sh(`sh ${R}langs/zerolang/build.sh`)],
   blood: [5, () => sh(`sh ${R}langs/blood/build.sh`)], // the script clears its own cache
+  rust: [5, () => sh(`sh ${R}langs/rust/build.sh`)], // the script clears its target folder
   ultra: [5, () => sh(`sh ${R}langs/ultra/build.sh`)],
   mk: [5, () => sh(`cd ${R}langs/mk && ${box} ${R}toolchains/mk/bin/mk build --release --no-cache --bin todocore --target aarch64-linux -o ${R}.tmp/mk-time .`)],
   truss: [5, () => sh(`TARGET=aarch64-unknown-linux-gnu sh ${R}langs/truss/build.sh`)], // includes checking every proof

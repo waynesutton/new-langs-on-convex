@@ -49,7 +49,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 112px; }
 .skip:focus { transform: none; }
 
 .bar { display: flex; align-items: center; gap: 28px; min-height: 76px; }
-.bar a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.bar a { white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .bar a:hover { text-decoration: underline; }
 .bar nav { display: flex; gap: 28px; margin-left: auto; }
 .brand { display: flex; gap: 10px; align-items: center; white-space: nowrap; }
@@ -130,6 +130,14 @@ pre { font-size: .8125rem; line-height: 1.7; tab-size: 4; overflow: auto; oversc
 .says { display: grid; gap: 10px; max-width: 62ch; }
 .actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 12px; }
 
+.versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin: 28px 0; }
+/* Both sides share rows, so the code and the buttons line up. */
+.side { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; grid-row: span 4; gap: 16px; }
+.sidehead { display: flex; align-items: center; gap: 14px; }
+.sidehead strong { margin-left: auto; font-size: var(--t2); line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.side pre { height: 420px; }
+.side .actions { grid-column: 1; }
+
 .method { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 28px 0 40px; }
 .method h3, .waiting h3 { margin-bottom: 6px; }
 .limits { display: grid; gap: 12px; max-width: 68ch; color: var(--soft); }
@@ -199,6 +207,8 @@ footer { margin-top: 112px; display: grid; gap: 12px; color: var(--soft); font-s
   .pitch p { max-width: 60ch; }
   .groups { grid-template-columns: minmax(0, 1fr); }
   .method { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .versus { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .side pre { height: auto; max-height: 420px; }
   .explorer { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .app main { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -208,7 +218,7 @@ footer { margin-top: 112px; display: grid; gap: 12px; color: var(--soft); font-s
   main { gap: 72px; }
   .bar { gap: 14px; min-height: 64px; }
   .bar nav { gap: 16px; }
-  .bar nav a[href="#method"] { display: none; }
+  .bar nav a[href="#method"], .bar nav a[href="#apps"] { display: none; }
   .hero { margin: 0 -8px; padding: 28px 20px 24px; border-radius: 30px; gap: 28px; }
   .pitch { gap: 16px; }
   .race { grid-template-columns: minmax(0, 1fr); gap: 14px; }

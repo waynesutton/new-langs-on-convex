@@ -43,13 +43,14 @@ export function time(fn: () => void, batchMs = 15) {
   return Math.round(s.sort((a, b) => a - b)[10]);
 }
 
-export function measure(c: Core) {
-  const title = new TextEncoder().encode(TITLE);
+export type Timed = "cleanNs" | "view10kNs" | "left10kNs";
+export function timeOne(c: Core, fn: Timed) {
+  // Warm up on varied input first. Without it V8 sometimes settles on slow code for the TypeScript loops.
+  conform(c);
+  if (fn === "cleanNs") {
+    const title = new TextEncoder().encode(TITLE);
+    return time(() => c.clean(title), 10);
+  }
   const big = flags(10000, 1);
-  return {
-    ...conform(c),
-    cleanNs: time(() => c.clean(title)),
-    view10kNs: time(() => c.view(big, 0)),
-    left10kNs: time(() => c.left(big)),
-  };
+  return time(fn === "view10kNs" ? () => c.view(big, 0) : () => c.left(big), 10);
 }

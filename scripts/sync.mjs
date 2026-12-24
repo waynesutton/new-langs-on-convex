@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url)), out = root + "app/convex/langs/";
 mkdirSync(out, { recursive: true });
 const specs = [];
-for (const id of ["blood", "ultra", "zerolang"]) {
+for (const id of ["blood", "rust", "ultra", "zerolang"]) {
   const d = `${root}langs/${id}/`;
   if (!existsSync(d + "manifest.json")) { console.log("skip", id); continue; }
   const m = JSON.parse(readFileSync(d + "manifest.json"));
@@ -30,9 +30,9 @@ writeFileSync(root + "app/convex/lib/cases.ts", "// @ts-nocheck\n// Copied from 
 console.log("synced", specs.map((s) => s.id).join(", "));
 // Shown source, plus sizes and line counts read from the real files.
 const src = root + "app/src/sources/"; mkdirSync(src, { recursive: true });
-const sources = { blood: ["langs/blood/src/todo.blood", "blood.txt", "//"], ultra: ["langs/ultra/src/todo.ultra", "ultra.txt", "#"], zerolang: ["langs/zerolang/src/todo.hex", "zerolang.hex", ";"],
+const sources = { rust: ["langs/rust/src/lib.rs", "rust.txt", "//"], blood: ["langs/blood/src/todo.blood", "blood.txt", "//"], ultra: ["langs/ultra/src/todo.ultra", "ultra.txt", "#"], zerolang: ["langs/zerolang/src/todo.hex", "zerolang.hex", ";"],
   mk: ["langs/mk/src/core/core.mk", "mk.txt", "//"], alang: ["langs/alang/src/todo.al", "alang.txt", "#"], truss: ["langs/truss/src/core/core.truss", "truss.txt", "//"], ship: ["langs/ship/src/todo.sexp", "ship.txt", ";"], typescript: ["app/convex/lib/typescript.ts", "typescript.txt", "//"] };
-const art = { blood: "langs/blood/todo.wasm", ultra: "langs/ultra/todo.wasm", zerolang: "langs/zerolang/dist/todo.wasm", mk: "langs/mk/dist/todocore-aarch64-linux", alang: "langs/alang/dist/todo-aarch64-linux", truss: "langs/truss/dist/todo-aarch64-unknown-linux-gnu", ship: "langs/ship/dist/todo-aarch64-linux" };
+const art = { rust: "langs/rust/dist/todo.wasm", blood: "langs/blood/todo.wasm", ultra: "langs/ultra/todo.wasm", zerolang: "langs/zerolang/dist/todo.wasm", mk: "langs/mk/dist/todocore-aarch64-linux", alang: "langs/alang/dist/todo-aarch64-linux", truss: "langs/truss/dist/todo-aarch64-unknown-linux-gnu", ship: "langs/ship/dist/todo-aarch64-linux" };
 const builds = existsSync(root + "spec/builds.json") ? JSON.parse(readFileSync(root + "spec/builds.json")) : {};
 const measured = {};
 for (const [id, [from, to, mark]] of Object.entries(sources)) {

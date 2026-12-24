@@ -14,6 +14,13 @@ export function useSource(name?: string) {
   return got && got.name === name ? got.text : "";
 }
 
+// Some lines of a file, without the indent they had inside their module.
+export function excerpt(source: string, [from, to]: [number, number]) {
+  const lines = source.split("\n").slice(from - 1, to);
+  const indent = Math.min(...lines.filter((s) => s.trim()).map((s) => s.length - s.trimStart().length));
+  return lines.map((s) => s.slice(indent)).join("\n");
+}
+
 export function SourceView({ lang }: { lang: Lang }) {
   const text = useSource(lang.source);
   const [open, setOpen] = useState(false);

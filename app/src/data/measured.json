@@ -1,4 +1,9 @@
 {
+  "rust": {
+    "lines": 63,
+    "size": 16799,
+    "buildMs": 397
+  },
   "blood": {
     "lines": 61,
     "size": 4920,

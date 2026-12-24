@@ -34,12 +34,12 @@ const name = new URL(url).hostname.split(".")[0];
 const spec = JSON.parse(execFileSync("npx", ["convex", "function-spec", "--deployment", name], { cwd: new URL("../app/", import.meta.url), encoding: "utf8", maxBuffer: 1e8 }));
 const open = spec.functions.filter((f) => f.visibility?.kind !== "internal").map((f) => f.identifier ?? f.path).sort();
 ok("only the six intended functions are public", open.join() === "bench.js:latest,native.js:act,todos.js:add,todos.js:list,todos.js:remove,todos.js:toggle", open);
-for (const p of ["bench:run", "bench:save", "native:bench", "nativeStore:commit", "nativeStore:begin", "cleanup:old"]) {
+for (const p of ["bench:run", "bench:save", "bench:timeInMutation", "bench:checkInMutation", "native:bench", "nativeStore:commit", "nativeStore:begin", "cleanup:old"]) {
   const got = await code(c.action(p, {}));
   ok(`${p} refuses the public`, /Could not find|not find public|Server Error/i.test(got), got);
 }
 const same = " x \t y ";
-for (const lang of ["typescript", "zerolang", "blood", "ultra"]) {
+for (const lang of ["typescript", "rust", "zerolang", "blood", "ultra"]) {
   const k = key(); const t = (await add(k, same, lang)).title; ok(`${lang} saves a todo`, t === "x y" && (await list(k, lang)).todos[0]?.title === "x y", t);
 }
 await Promise.all(["mk", "truss", "alang", "ship"].map(async (lang) => {
