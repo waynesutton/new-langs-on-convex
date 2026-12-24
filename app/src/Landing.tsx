@@ -193,6 +193,7 @@ export function Landing() {
       </main>
       <footer>
         <nav className="textlinks" aria-label="Todo apps">{RUNNING.map((l) => <Link key={l.id} to={`/${l.id}`} translate="no">{l.name}</Link>)}</nav>
+        <p>This site is in alpha testing, so expect changes. The code is <Out href="https://github.com/waynesutton/new-langs-on-convex">on GitHub</Out> under the <Out href="https://github.com/waynesutton/new-langs-on-convex/blob/main/LICENSE">MIT license</Out>.</p>
         <p>Built on <Out href="https://docs.convex.dev/functions/runtimes#running-webassembly">Convex</Out> with <Out href="https://www.convex.dev/components/static-hosting">static hosting</Out> and the <Out href="https://www.convex.dev/components/rate-limiter">rate limiter</Out>. Logos belong to their projects.</p>
       </footer>
     </div>
