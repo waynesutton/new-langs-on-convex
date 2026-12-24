@@ -64,6 +64,9 @@ export function Race() {
           : state === "done" ? `${racers.find((r) => r.id === rank[0])!.name} won on your machine in ${(best / 1000).toFixed(1)} microseconds (millionths of a second), ${(times[rank[rank.length - 1]] / best).toFixed(1)}x ahead of last place.`
           : "Sorts a 10,000-todo list in your browser, with the same code Convex runs."}
       </p>
+      <p className="absent">
+        Only languages that run in a browser can race here. Mk, Truss, Ship and Alang run as Linux programs on Convex. <a href="#rattle">Rattle</a> needs an x86-64 machine, so I tested it in its playground.
+      </p>
     </section>
   );
 }
