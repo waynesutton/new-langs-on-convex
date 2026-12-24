@@ -1,0 +1,9 @@
+{
+  "id": "mk/wasm",
+  "version": "0.15.0",
+  "kind": "wasm",
+  "artifact": "todocore.wasm",
+  "inPtr": 1048576,
+  "outPtr": 1179648,
+  "notes": "UNOFFICIAL route. Mk has no wasm target: its x86_64-freestanding LLVM IR (--emit-ll) is recompiled for wasm32 with the bundled clang and wasm-ld. See ../NOTES.md."
+}

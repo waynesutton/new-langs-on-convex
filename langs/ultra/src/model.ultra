@@ -1,0 +1,33 @@
+# Model of the todo list's counts, checked by `ultra check`.
+# It does not model titles or order, and is not part of the wasm.
+state Todos
+  reg open 0..6 0
+  reg done 0..6 0
+  reg total 0..6 0
+
+inv counts expr open + done == total
+
+tx ADD ()
+  guard total < 6
+  open += 1
+  total += 1
+
+tx COMPLETE ()
+  guard open > 0
+  open -= 1
+  done += 1
+
+tx REOPEN ()
+  guard done > 0
+  done -= 1
+  open += 1
+
+tx REMOVE_OPEN ()
+  guard open > 0
+  open -= 1
+  total -= 1
+
+tx REMOVE_DONE ()
+  guard done > 0
+  done -= 1
+  total -= 1

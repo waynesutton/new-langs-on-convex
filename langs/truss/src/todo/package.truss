@@ -1,0 +1,4 @@
+package "todo" {
+    requires Todo from path "../contract"
+    bind Todo to provider path "../core"
+}

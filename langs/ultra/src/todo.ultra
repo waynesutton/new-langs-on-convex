@@ -1,0 +1,168 @@
+# Todo core. Flags are '0' open, '1' done. Spec: spec/SPEC.md
+# The wasm backend gives every parameter and result the type i64.
+
+fn is_ws (c:i64) -> b1
+  (c == 32) | (c == 9) | (c == 10) | (c == 13)
+
+fn is_cont (c:i64) -> b1
+  (c >= 128) & (c < 192)
+
+io clean (p:i64, len:i64, out:i64)
+  n = 0
+  pend = 0
+  first_cut = 0
+  i = 0
+  while i < len && n <= 120
+    c = ptr_read_u8 p i
+    if is_ws c
+      if n > 0
+        pend = 1
+      end
+    else
+      if pend == 1
+        if n < 120
+          ptr_write_u8 out n 32
+        elif n == 120
+          first_cut = 32
+        end
+        n += 1
+        pend = 0
+      end
+      if n < 120
+        ptr_write_u8 out n c
+      elif n == 120
+        first_cut = c
+      end
+      n += 1
+    end
+    i += 1
+  end
+  if n > 120
+    n = 120
+    b = first_cut
+    while n > 0 && is_cont b
+      n -= 1
+      b = ptr_read_u8 out n
+    end
+    if n > 0
+      last = ptr_read_u8 out (n - 1)
+      if last == 32
+        n -= 1
+      end
+    end
+  end
+  n
+
+# Writes the index of every flag equal to want (or all flags when want is 0)
+# as u32 little endian, starting at slot k. Returns the next free slot.
+io emit_group (p:i64, len:i64, want:i64, out:i64, k:i64)
+  i = 0
+  while i < len
+    c = ptr_read_u8 p i
+    if want == 0 || c == want
+      ptr_write_i32 out (k * 4) i
+      k += 1
+    end
+    i += 1
+  end
+  k
+
+io view (p:i64, len:i64, filter:i64, out:i64)
+  k = 0
+  if filter == 0
+    k = emit_group p len '0' out 0
+    k = emit_group p len '1' out k
+  elif filter == 1
+    k = emit_group p len '0' out 0
+  else
+    k = emit_group p len '1' out 0
+  end
+  k
+
+io left (p:i64, len:i64)
+  n = 0
+  i = 0
+  while i < len
+    c = ptr_read_u8 p i
+    if c == '0'
+      n += 1
+    end
+    i += 1
+  end
+  n
+
+# Tests (left out of builds by the compiler)
+
+io _clean_is (input:bytes, want:bytes)
+  out = buf_alloc 256
+  n = clean (bytes_ptr input) (bytes_len input) out
+  str_eq out n (bytes_ptr want) (bytes_len want)
+
+io _text (s:i64, n:i64)
+  b = bytes_new 256
+  bytes_push b s n
+  b
+
+test clean_collapses_whitespace
+  a = _text "  Ship \t the\r\n  app  " 21
+  w = _text "Ship the app" 12
+  ok = _clean_is a w
+  assert ok == 1
+end
+
+test clean_rejects_blank
+  out = buf_alloc 16
+  b = _text " \t\n\r " 5
+  n = clean (bytes_ptr b) (bytes_len b) out
+  assert_eq n 0
+end
+
+test clean_does_not_split_a_character
+  b = bytes_new 256
+  for i 0 119
+    bytes_push_u8 b 'a'
+  end
+  bytes_push_u8 b 0xC3
+  bytes_push_u8 b 0xA9
+  out = buf_alloc 256
+  n = clean (bytes_ptr b) (bytes_len b) out
+  assert_eq n 119
+end
+
+test clean_drops_space_left_by_the_cut
+  b = bytes_new 256
+  for i 0 119
+    bytes_push_u8 b 'a'
+  end
+  bytes_push_u8 b ' '
+  bytes_push_u8 b 'b'
+  out = buf_alloc 256
+  n = clean (bytes_ptr b) (bytes_len b) out
+  assert_eq n 119
+end
+
+test view_puts_open_first
+  f = _text "1010" 4
+  out = buf_alloc 64
+  n = view (bytes_ptr f) 4 0 out
+  assert_eq n 4
+  a = ptr_read_i32 out 0
+  b = ptr_read_i32 out 4
+  c = ptr_read_i32 out 8
+  d = ptr_read_i32 out 12
+  assert_eq a 1
+  assert_eq b 3
+  assert_eq c 0
+  assert_eq d 2
+end
+
+test view_filters_and_left_counts
+  f = _text "1010" 4
+  out = buf_alloc 64
+  o = view (bytes_ptr f) 4 1 out
+  d = view (bytes_ptr f) 4 2 out
+  n = left (bytes_ptr f) 4
+  assert_eq o 2
+  assert_eq d 2
+  assert_eq n 2
+end

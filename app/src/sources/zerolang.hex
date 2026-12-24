@@ -1,0 +1,366 @@
+; todo core for wasm32-browser, hand-authored bytes.
+; Exports: memory, clean(ptr,len,out), view(ptr,len,filter,out), left(ptr,len). No imports.
+; Contract: ptr <= 262144, len <= 131072, out <= 262144. Anything else traps at entry.
+; Memory is 13 pages (851968 bytes), min = max. Highest reachable byte is below 786448.
+
+0000: 00 61 73 6d 01 00 00 00                         ; \0asm, version 1
+0008: 01 96 80 80 80 00                               ; type section, padded size 22
+000e: 03                                              ; 3 types
+000f: 60 03 7f 7f 7f 01 7f                            ; T0: (i32, i32, i32) -> (i32)
+0016: 60 04 7f 7f 7f 7f 01 7f                         ; T1: (i32, i32, i32, i32) -> (i32)
+001e: 60 02 7f 7f 01 7f                               ; T2: (i32, i32) -> (i32)
+0024: 03 84 80 80 80 00                               ; function section, padded size 4
+002a: 03 00 01 02                                     ; F0:T0 clean, F1:T1 view, F2:T2 left
+002e: 05 84 80 80 80 00                               ; memory section, padded size 4
+0034: 01 01 0d 0d                                     ; one memory, explicit max, min 13 pages, max 13 pages
+0038: 07 a0 80 80 80 00                               ; export section, padded size 32
+003e: 04                                              ; 4 exports
+003f: 06 6d 65 6d 6f 72 79 02 00                      ; "memory" = memory 0
+0048: 05 63 6c 65 61 6e 00 00                         ; "clean" = F0
+0050: 04 76 69 65 77 00 01                            ; "view" = F1
+0057: 04 6c 65 66 74 00 02                            ; "left" = F2
+005e: 0a 90 86 80 80 00                               ; code section, padded size 784
+0064: 03                                              ; 3 function slots, 5 + 256 bytes each
+
+; F0 clean(ptr=0, len=1, out=2) -> byte length
+; Locals are 3 = i (read index), 4 = k (bytes written), 5 = b (byte), 6 = gap (whitespace pending)
+0065: 80 82 80 80 00                                  ; slot capacity 256
+006a: 01 04 7f                                        ; 4 i32 locals
+006d: 20 00                                           ; local.get ptr
+006f: 41 80 80 10                                     ; i32.const 262144
+0073: 4b                                              ; i32.gt_u
+0074: 04 40                                           ; if (ptr out of contract)
+0076: 00                                              ; unreachable
+0077: 0b                                              ; end
+0078: 20 01                                           ; local.get len
+007a: 41 80 80 08                                     ; i32.const 131072
+007e: 4b                                              ; i32.gt_u
+007f: 04 40                                           ; if (len out of contract)
+0081: 00                                              ; unreachable
+0082: 0b                                              ; end
+0083: 20 02                                           ; local.get out
+0085: 41 80 80 10                                     ; i32.const 262144
+0089: 4b                                              ; i32.gt_u
+008a: 04 40                                           ; if (out out of contract)
+008c: 00                                              ; unreachable
+008d: 0b                                              ; end
+008e: 02 40                                           ; block $done
+0090: 03 40                                           ; loop $next
+0092: 20 03                                           ; local.get i
+0094: 20 01                                           ; local.get len
+0096: 4f                                              ; i32.ge_u
+0097: 0d 01                                           ; br_if $done (input used up)
+0099: 20 04                                           ; local.get k
+009b: 41 f8 00                                        ; i32.const 120
+009e: 4b                                              ; i32.gt_u
+009f: 0d 01                                           ; br_if $done (byte 120 is known, the cut is decided)
+00a1: 20 00                                           ; local.get ptr
+00a3: 20 03                                           ; local.get i
+00a5: 6a                                              ; i32.add
+00a6: 2d 00 00                                        ; i32.load8_u
+00a9: 21 05                                           ; local.set b
+00ab: 20 03                                           ; local.get i
+00ad: 41 01                                           ; i32.const 1
+00af: 6a                                              ; i32.add
+00b0: 21 03                                           ; local.set i
+00b2: 02 40                                           ; block $text
+00b4: 20 05                                           ; local.get b
+00b6: 41 20                                           ; i32.const 32
+00b8: 4b                                              ; i32.gt_u
+00b9: 0d 00                                           ; br_if $text
+00bb: 42 80 cc 80 80 10                               ; i64.const 0x100002600 (bits 9, 10, 13, 32)
+00c1: 20 05                                           ; local.get b
+00c3: ad                                              ; i64.extend_i32_u
+00c4: 88                                              ; i64.shr_u
+00c5: a7                                              ; i32.wrap_i64
+00c6: 41 01                                           ; i32.const 1
+00c8: 71                                              ; i32.and
+00c9: 45                                              ; i32.eqz
+00ca: 0d 00                                           ; br_if $text (control byte, not whitespace)
+00cc: 41 01                                           ; i32.const 1
+00ce: 21 06                                           ; local.set gap
+00d0: 0c 01                                           ; br $next
+00d2: 0b                                              ; end $text
+00d3: 20 02                                           ; local.get out
+00d5: 20 04                                           ; local.get k
+00d7: 6a                                              ; i32.add
+00d8: 41 20                                           ; i32.const 32
+00da: 3a 00 00                                        ; i32.store8 (kept only when a gap is pending)
+00dd: 20 04                                           ; local.get k
+00df: 20 06                                           ; local.get gap
+00e1: 20 04                                           ; local.get k
+00e3: 41 00                                           ; i32.const 0
+00e5: 47                                              ; i32.ne (no space before the first byte)
+00e6: 71                                              ; i32.and
+00e7: 6a                                              ; i32.add
+00e8: 21 04                                           ; local.set k
+00ea: 20 02                                           ; local.get out
+00ec: 20 04                                           ; local.get k
+00ee: 6a                                              ; i32.add
+00ef: 20 05                                           ; local.get b
+00f1: 3a 00 00                                        ; i32.store8
+00f4: 20 04                                           ; local.get k
+00f6: 41 01                                           ; i32.const 1
+00f8: 6a                                              ; i32.add
+00f9: 21 04                                           ; local.set k
+00fb: 41 00                                           ; i32.const 0
+00fd: 21 06                                           ; local.set gap
+00ff: 0c 00                                           ; br $next
+0101: 0b                                              ; end $next
+0102: 0b                                              ; end $done
+0103: 20 04                                           ; local.get k
+0105: 41 f8 00                                        ; i32.const 120
+0108: 4d                                              ; i32.le_u
+0109: 04 40                                           ; if (short enough)
+010b: 20 04                                           ; local.get k
+010d: 0f                                              ; return
+010e: 0b                                              ; end
+010f: 41 f8 00                                        ; i32.const 120
+0112: 21 04                                           ; local.set k
+0114: 02 40                                           ; block $edge
+0116: 03 40                                           ; loop $back
+0118: 20 04                                           ; local.get k
+011a: 45                                              ; i32.eqz
+011b: 0d 01                                           ; br_if $edge
+011d: 20 02                                           ; local.get out
+011f: 20 04                                           ; local.get k
+0121: 41 ff 00                                        ; i32.const 127
+0124: 71                                              ; i32.and (k <= 120 already, this states the bound for the verifier)
+0125: 6a                                              ; i32.add
+0126: 2d 00 00                                        ; i32.load8_u (first byte removed)
+0129: 41 c0 01                                        ; i32.const 0xc0
+012c: 71                                              ; i32.and
+012d: 41 80 01                                        ; i32.const 0x80
+0130: 47                                              ; i32.ne
+0131: 0d 01                                           ; br_if $edge (not a continuation byte)
+0133: 20 04                                           ; local.get k
+0135: 41 01                                           ; i32.const 1
+0137: 6b                                              ; i32.sub
+0138: 21 04                                           ; local.set k
+013a: 0c 00                                           ; br $back
+013c: 0b                                              ; end $back
+013d: 0b                                              ; end $edge
+013e: 20 04                                           ; local.get k
+0140: 45                                              ; i32.eqz
+0141: 04 40                                           ; if (nothing left)
+0143: 41 00                                           ; i32.const 0
+0145: 0f                                              ; return
+0146: 0b                                              ; end
+0147: 20 04                                           ; local.get k
+0149: 20 02                                           ; local.get out
+014b: 20 04                                           ; local.get k
+014d: 41 01                                           ; i32.const 1
+014f: 6b                                              ; i32.sub
+0150: 41 ff 00                                        ; i32.const 127
+0153: 71                                              ; i32.and (k is 1 to 120 here, same reason)
+0154: 6a                                              ; i32.add
+0155: 2d 00 00                                        ; i32.load8_u (last byte kept)
+0158: 41 20                                           ; i32.const 32
+015a: 46                                              ; i32.eq
+015b: 6b                                              ; i32.sub (drop one trailing space)
+015c: 0f                                              ; return
+015d: 00 00 00 00 00 00 00 00 00 00 00 00             ; slack
+0169: 0b                                              ; end (slot byte 255)
+
+; F1 view(ptr=0, len=1, filter=2, out=3) -> number of indexes
+; Locals are 4 = i, 5 = kb (bytes written), 6 = t (flag byte wanted), 7 = tend, 8 = lenb (len * 4)
+016a: 80 82 80 80 00                                  ; slot capacity 256
+016f: 01 05 7f                                        ; 5 i32 locals
+0172: 20 00                                           ; local.get ptr
+0174: 41 80 80 10                                     ; i32.const 262144
+0178: 4b                                              ; i32.gt_u
+0179: 04 40                                           ; if (ptr out of contract)
+017b: 00                                              ; unreachable
+017c: 0b                                              ; end
+017d: 20 01                                           ; local.get len
+017f: 41 80 80 08                                     ; i32.const 131072
+0183: 4b                                              ; i32.gt_u
+0184: 04 40                                           ; if (len out of contract)
+0186: 00                                              ; unreachable
+0187: 0b                                              ; end
+0188: 20 03                                           ; local.get out
+018a: 41 80 80 10                                     ; i32.const 262144
+018e: 4b                                              ; i32.gt_u
+018f: 04 40                                           ; if (out out of contract)
+0191: 00                                              ; unreachable
+0192: 0b                                              ; end
+0193: 41 30                                           ; i32.const 48
+0195: 20 02                                           ; local.get filter
+0197: 41 02                                           ; i32.const 2
+0199: 46                                              ; i32.eq
+019a: 6a                                              ; i32.add
+019b: 21 06                                           ; local.set t (starts at '1' when only done todos show)
+019d: 41 32                                           ; i32.const 50
+019f: 20 02                                           ; local.get filter
+01a1: 41 01                                           ; i32.const 1
+01a3: 46                                              ; i32.eq
+01a4: 6b                                              ; i32.sub
+01a5: 21 07                                           ; local.set tend (stops after '0' when only open todos show)
+01a7: 20 01                                           ; local.get len
+01a9: 41 02                                           ; i32.const 2
+01ab: 74                                              ; i32.shl
+01ac: 21 08                                           ; local.set lenb
+01ae: 03 40                                           ; loop $pass
+01b0: 41 00                                           ; i32.const 0
+01b2: 21 04                                           ; local.set i
+01b4: 02 40                                           ; block $end
+01b6: 03 40                                           ; loop $next
+01b8: 20 04                                           ; local.get i
+01ba: 20 01                                           ; local.get len
+01bc: 4f                                              ; i32.ge_u
+01bd: 0d 01                                           ; br_if $end (flags used up)
+01bf: 20 05                                           ; local.get kb
+01c1: 20 08                                           ; local.get lenb
+01c3: 4f                                              ; i32.ge_u
+01c4: 0d 01                                           ; br_if $end (every todo is already placed)
+01c6: 20 03                                           ; local.get out
+01c8: 20 05                                           ; local.get kb
+01ca: 6a                                              ; i32.add
+01cb: 20 04                                           ; local.get i
+01cd: 36 02 00                                        ; i32.store (kept only when kb moves)
+01d0: 20 05                                           ; local.get kb
+01d2: 20 00                                           ; local.get ptr
+01d4: 20 04                                           ; local.get i
+01d6: 6a                                              ; i32.add
+01d7: 2d 00 00                                        ; i32.load8_u
+01da: 20 06                                           ; local.get t
+01dc: 46                                              ; i32.eq
+01dd: 41 02                                           ; i32.const 2
+01df: 74                                              ; i32.shl
+01e0: 6a                                              ; i32.add
+01e1: 21 05                                           ; local.set kb
+01e3: 20 04                                           ; local.get i
+01e5: 41 01                                           ; i32.const 1
+01e7: 6a                                              ; i32.add
+01e8: 21 04                                           ; local.set i
+01ea: 0c 00                                           ; br $next
+01ec: 0b                                              ; end $next
+01ed: 0b                                              ; end $end
+01ee: 20 06                                           ; local.get t
+01f0: 41 01                                           ; i32.const 1
+01f2: 6a                                              ; i32.add
+01f3: 21 06                                           ; local.set t
+01f5: 20 06                                           ; local.get t
+01f7: 20 07                                           ; local.get tend
+01f9: 49                                              ; i32.lt_u
+01fa: 0d 00                                           ; br_if $pass
+01fc: 0b                                              ; end $pass
+01fd: 20 05                                           ; local.get kb
+01ff: 41 02                                           ; i32.const 2
+0201: 76                                              ; i32.shr_u
+0202: 0f                                              ; return
+0203: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0213: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0223: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0233: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0243: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0253: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0263: 00 00 00 00 00 00 00 00 00 00 00                ; slack
+026e: 0b                                              ; end (slot byte 255)
+
+; F2 left(ptr=0, len=1) -> count of '0' bytes
+; Locals are 2 = i, 3 = n, 4 = a (address), 5 = acc, 6 = zero
+; Each 64-byte step adds four compare masks (0 or -1 per byte), widens them pairwise to
+; four i32 lanes and subtracts, so no lane can overflow. The last 0 to 63 bytes are scalar.
+026f: 80 82 80 80 00                                  ; slot capacity 256
+0274: 02 03 7f 02 7b                                  ; 3 i32 locals, 2 v128 locals
+0279: 20 00                                           ; local.get ptr
+027b: 41 80 80 10                                     ; i32.const 262144
+027f: 4b                                              ; i32.gt_u
+0280: 04 40                                           ; if (ptr out of contract)
+0282: 00                                              ; unreachable
+0283: 0b                                              ; end
+0284: 20 01                                           ; local.get len
+0286: 41 80 80 08                                     ; i32.const 131072
+028a: 4b                                              ; i32.gt_u
+028b: 04 40                                           ; if (len out of contract)
+028d: 00                                              ; unreachable
+028e: 0b                                              ; end
+028f: 41 30                                           ; i32.const 48
+0291: fd 0f                                           ; i8x16.splat
+0293: 21 06                                           ; local.set zero
+0295: 02 40                                           ; block $tail
+0297: 03 40                                           ; loop $wide
+0299: 20 02                                           ; local.get i
+029b: 41 c0 00                                        ; i32.const 64
+029e: 6a                                              ; i32.add
+029f: 20 01                                           ; local.get len
+02a1: 4b                                              ; i32.gt_u
+02a2: 0d 01                                           ; br_if $tail (fewer than 64 bytes left)
+02a4: 20 00                                           ; local.get ptr
+02a6: 20 02                                           ; local.get i
+02a8: 6a                                              ; i32.add
+02a9: 21 04                                           ; local.set a
+02ab: 20 05                                           ; local.get acc
+02ad: 20 04                                           ; local.get a
+02af: fd 00 04 00                                     ; v128.load offset=0
+02b3: 20 06                                           ; local.get zero
+02b5: fd 23                                           ; i8x16.eq
+02b7: 20 04                                           ; local.get a
+02b9: fd 00 04 10                                     ; v128.load offset=16
+02bd: 20 06                                           ; local.get zero
+02bf: fd 23                                           ; i8x16.eq
+02c1: fd 6e                                           ; i8x16.add
+02c3: 20 04                                           ; local.get a
+02c5: fd 00 04 20                                     ; v128.load offset=32
+02c9: 20 06                                           ; local.get zero
+02cb: fd 23                                           ; i8x16.eq
+02cd: fd 6e                                           ; i8x16.add
+02cf: 20 04                                           ; local.get a
+02d1: fd 00 04 30                                     ; v128.load offset=48
+02d5: 20 06                                           ; local.get zero
+02d7: fd 23                                           ; i8x16.eq
+02d9: fd 6e                                           ; i8x16.add
+02db: fd 7c                                           ; i16x8.extadd_pairwise_i8x16_s
+02dd: fd 7e                                           ; i32x4.extadd_pairwise_i16x8_s
+02df: fd b1 01                                        ; i32x4.sub
+02e2: 21 05                                           ; local.set acc
+02e4: 20 02                                           ; local.get i
+02e6: 41 c0 00                                        ; i32.const 64
+02e9: 6a                                              ; i32.add
+02ea: 21 02                                           ; local.set i
+02ec: 0c 00                                           ; br $wide
+02ee: 0b                                              ; end $wide
+02ef: 0b                                              ; end $tail
+02f0: 20 05                                           ; local.get acc
+02f2: fd 1b 00                                        ; i32x4.extract_lane 0
+02f5: 20 05                                           ; local.get acc
+02f7: fd 1b 01                                        ; i32x4.extract_lane 1
+02fa: 6a                                              ; i32.add
+02fb: 20 05                                           ; local.get acc
+02fd: fd 1b 02                                        ; i32x4.extract_lane 2
+0300: 6a                                              ; i32.add
+0301: 20 05                                           ; local.get acc
+0303: fd 1b 03                                        ; i32x4.extract_lane 3
+0306: 6a                                              ; i32.add
+0307: 21 03                                           ; local.set n
+0309: 02 40                                           ; block $done
+030b: 03 40                                           ; loop $byte
+030d: 20 02                                           ; local.get i
+030f: 20 01                                           ; local.get len
+0311: 4f                                              ; i32.ge_u
+0312: 0d 01                                           ; br_if $done
+0314: 20 03                                           ; local.get n
+0316: 20 00                                           ; local.get ptr
+0318: 20 02                                           ; local.get i
+031a: 6a                                              ; i32.add
+031b: 2d 00 00                                        ; i32.load8_u
+031e: 41 30                                           ; i32.const 48
+0320: 46                                              ; i32.eq
+0321: 6a                                              ; i32.add
+0322: 21 03                                           ; local.set n
+0324: 20 02                                           ; local.get i
+0326: 41 01                                           ; i32.const 1
+0328: 6a                                              ; i32.add
+0329: 21 02                                           ; local.set i
+032b: 0c 00                                           ; br $byte
+032d: 0b                                              ; end $byte
+032e: 0b                                              ; end $done
+032f: 20 03                                           ; local.get n
+0331: 0f                                              ; return
+0332: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0342: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0352: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0362: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ; slack
+0372: 00                                              ; slack
+0373: 0b                                              ; end (slot byte 255)

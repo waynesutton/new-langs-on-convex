@@ -1,0 +1,2 @@
+{ "id": "blood", "version": "0.0.20", "kind": "wasm", "artifact": "todo.wasm", "init": "__wasm_call_ctors", "inPtr": 2097152, "outPtr": 4194304,
+  "notes": "Blood 0.0.20, wasm32-unknown-unknown cdylib, --release. No imports, no raw pointers. view output capped at 100000 indexes." }

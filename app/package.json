@@ -1,0 +1,29 @@
+{
+  "name": "lang-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
+    "test": "node ../scripts/e2e.mjs",
+    "deploy": "npx convex deploy --yes && npx @convex-dev/static-hosting deploy --skip-convex"
+  },
+  "dependencies": {
+    "@convex-dev/rate-limiter": "^0.5.0",
+    "@convex-dev/static-hosting": "^0.2.2",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "convex": "^1.52.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

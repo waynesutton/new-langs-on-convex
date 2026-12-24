@@ -1,0 +1,82 @@
+// The public promises of the todo core. The checker proves every clause here
+// against the provider in ../core for all inputs, not only the tested ones.
+contract Todo {
+    // The number of '0' bytes in the first `end` flags. It exists only in proofs.
+    model function opens(flags: Seq<UInt8>, end: UInt64) -> Integer
+        requires end <= flags.len
+        decreases end
+    {
+        if end == 0 { 0 } else {
+            if flags[end - 1] == 48 { opens(flags, end - 1) + 1 } else { opens(flags, end - 1) }
+        }
+    }
+
+    // The number of '1' bytes in the first `end` flags.
+    model function dones(flags: Seq<UInt8>, end: UInt64) -> Integer
+        requires end <= flags.len
+        decreases end
+    {
+        if end == 0 { 0 } else {
+            if flags[end - 1] == 49 { dones(flags, end - 1) + 1 } else { dones(flags, end - 1) }
+        }
+    }
+
+    // Neither is negative, and together they never exceed the flags there are.
+    model lemma fits(flags: &Slice<UInt8>, end: UInt64) {
+        requires end <= flags.len
+        ensures 0 <= opens(snapshot(flags), end) and 0 <= dones(snapshot(flags), end)
+            and opens(snapshot(flags), end) + dones(snapshot(flags), end) <= end
+        decreases end
+        proof {
+            proof { assert unfold(opens(snapshot(flags), end)) }
+            proof { assert unfold(dones(snapshot(flags), end)) }
+            if end > 0 {
+                let less: UInt64 = end - 1
+                proof { apply fits(flags, less) }
+            }
+        }
+    }
+
+    // Reading further never lowers the done count.
+    model lemma grows(flags: &Slice<UInt8>, small: UInt64, end: UInt64) {
+        requires small <= end and end <= flags.len
+        ensures dones(snapshot(flags), small) <= dones(snapshot(flags), end)
+        decreases end
+        proof {
+            proof { assert unfold(dones(snapshot(flags), end)) }
+            if small < end {
+                let less: UInt64 = end - 1
+                proof { apply grows(flags, small, less) }
+            } else {
+                proof { assert small == end }
+                proof { assert dones(snapshot(flags), small) == dones(snapshot(flags), end) }
+            }
+        }
+    }
+
+    // The number of open todos is exactly the number of '0' bytes.
+    function left(flags: &Slice<UInt8>) -> UInt64
+        effects { read(flags) }
+        ensures result == opens(snapshot(flags), flags.len)
+        terminates
+
+    // Tidy a title into `out` and return its length.
+    function clean(title: &Slice<UInt8>, out: &mutable Slice<UInt8>) -> UInt64
+        effects { read(title), read(out), write(out) }
+        requires out.len >= 122
+        ensures result <= 120
+            and (if result > 0 { out[0] != 32 and out[result - 1] != 32 } else { true })
+            and forall(i, result, out[i] != 10)
+            and forall(i, result, out[i] != 13)
+        terminates
+
+    // Write the indexes to show. Filter 0 is all, 1 is open, 2 is done.
+    function view(flags: &Slice<UInt8>, filter: UInt8, out: &mutable Slice<UInt32>) -> UInt64
+        effects { read(flags), read(out), write(out) }
+        requires flags.len <= out.len and flags.len <= 4294967295
+        ensures result <= flags.len
+            and forall(i, result, out[i] < flags.len)
+            and (if filter == 1 { result == opens(snapshot(flags), flags.len) } else { true })
+            and (if filter == 2 { result == dones(snapshot(flags), flags.len) } else { true })
+        terminates
+}

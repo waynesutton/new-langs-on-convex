@@ -1,0 +1,2 @@
+{ "id": "alang", "version": "0.1.0 (commit 020747d), built with Go 1.27.5", "kind": "native", "artifact": "dist/todo-aarch64-darwin",
+  "notes": "The Alang interpreter with src/todo.al embedded. The 45 MB browser build is alang.wasm, checked by check.mjs in this folder." }

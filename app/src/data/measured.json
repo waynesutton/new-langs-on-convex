@@ -1,0 +1,39 @@
+{
+  "blood": {
+    "lines": 61,
+    "size": 4920,
+    "buildMs": 595
+  },
+  "ultra": {
+    "lines": 90,
+    "size": 3044,
+    "buildMs": 231
+  },
+  "zerolang": {
+    "lines": 350,
+    "size": 884,
+    "buildMs": 29
+  },
+  "mk": {
+    "lines": 73,
+    "size": 92784,
+    "buildMs": 566
+  },
+  "alang": {
+    "lines": 28,
+    "size": 21168288,
+    "buildMs": 10970
+  },
+  "truss": {
+    "lines": 261,
+    "size": 11548,
+    "buildMs": 659
+  },
+  "ship": {
+    "lines": 58,
+    "size": 273016
+  },
+  "typescript": {
+    "lines": 31
+  }
+}

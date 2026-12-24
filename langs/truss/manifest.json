@@ -1,0 +1,7 @@
+{
+  "id": "truss",
+  "version": "1.0.0 (281b961)",
+  "kind": "native",
+  "artifact": "dist/todo-aarch64-apple-darwin",
+  "notes": "Native ABI. Accepts up to 1,048,576 bytes of stdin."
+}

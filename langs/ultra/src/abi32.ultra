@@ -1,0 +1,152 @@
+# Build step: the compiler only exports i64 functions, so this appends an i32
+# wrapper for each of clean, view and left and points the export at it.
+# With "strip" it also drops custom sections (the embedded source capsule).
+# Usage: abi32 in.wasm out.wasm [strip]   (built with `ultra build`)
+use binfmt/wasm
+
+struct Cur (p, i)
+
+io _byte (c:i64)
+  s:Cur = c
+  v = ptr_read_u8 s.p s.i
+  s.i += 1
+  v
+
+io _uleb (c:i64)
+  v = 0
+  shift = 0
+  more = 1
+  while more == 1
+    b = _byte c
+    v |= (b & 127) << shift
+    shift += 7
+    more = b >> 7
+  end
+  v
+
+# Parameter counts of clean, view, left, in wrapper order.
+fn arity (w:i64) -> i64
+  sel (w == 0) 3 (sel (w == 1) 4 2)
+
+io _which (p:i64, n:i64)
+  w = -1
+  if str_eq p n "clean"
+    w = 0
+  elif str_eq p n "view"
+    w = 1
+  elif str_eq p n "left"
+    w = 2
+  end
+  w
+
+io _body (code:bytes, w:i64, target:i64)
+  b = bytes_new 64
+  bytes_push_u8 b 0
+  for j 0 (arity w)
+    bytes_push_u8 b 0x20
+    bytes_push_u8 b j
+    bytes_push_u8 b 0xAD
+  end
+  bytes_push_u8 b 0x10
+  wasm_push_uleb b target
+  bytes_push_u8 b 0xA7
+  bytes_push_u8 b 0x0B
+  wasm_push_uleb code (bytes_len b)
+  bytes_push code (bytes_ptr b) (bytes_len b)
+  0
+
+io main ()
+  src = file_read (arg_ptr 0) (arg_len 0)
+  if src == 0
+    exit 1
+  end
+  argc = arg_count
+  strip = argc > 2
+  total = bytes_len src
+  c = alloc Cur
+  c.p = bytes_ptr src
+  c.i = 8
+  out = bytes_new 65536
+  bytes_push out c.p 8
+  ntypes = 0
+  nfuncs = 0
+  # Original function index behind each of the three exports.
+  target = array i64 3
+  found = 0
+  while c.i < total
+    id = _byte c
+    size = _uleb c
+    start = c.i
+    end_at = start + size
+    body = bytes_new 65536
+    if id == 1
+      ntypes = _uleb c
+      wasm_push_uleb body (ntypes + 3)
+      bytes_push body (c.p + c.i) (end_at - c.i)
+      for w 0 3
+        bytes_push_u8 body 0x60
+        bytes_push_u8 body (arity w)
+        for j 0 (arity w)
+          bytes_push_u8 body 0x7F
+        end
+        bytes_push_u8 body 1
+        bytes_push_u8 body 0x7F
+      end
+    elif id == 2
+      io_write 2 "abi32: imports are not supported\n"
+      exit 1
+    elif id == 3
+      nfuncs = _uleb c
+      wasm_push_uleb body (nfuncs + 3)
+      bytes_push body (c.p + c.i) (end_at - c.i)
+      for w 0 3
+        wasm_push_uleb body (ntypes + w)
+      end
+    elif id == 7
+      count = _uleb c
+      wasm_push_uleb body count
+      for e 0 count
+        n = _uleb c
+        name = c.p + c.i
+        c.i += n
+        kind = _byte c
+        idx = _uleb c
+        if kind == 0
+          w = _which name n
+          if w >= 0
+            target[w] = idx
+            idx = nfuncs + w
+            found += 1
+          end
+        end
+        wasm_push_uleb body n
+        bytes_push body name n
+        bytes_push_u8 body kind
+        wasm_push_uleb body idx
+      end
+    elif id == 10
+      count = _uleb c
+      wasm_push_uleb body (count + 3)
+      bytes_push body (c.p + c.i) (end_at - c.i)
+      for w 0 3
+        _body body w target[w]
+      end
+    else
+      bytes_push body (c.p + start) size
+    end
+    if id != 0 || strip == 0
+      wasm_push_section out id body
+    end
+    c.i = end_at
+  end
+  if found != 3
+    io_write 2 "abi32: clean, view or left export missing\n"
+    exit 1
+  end
+  path = bytes_new 1024
+  bytes_push path (arg_ptr 1) (arg_len 1)
+  rc = file_write path out
+  if rc < 0
+    io_write 2 "abi32: could not write the output\n"
+    exit 1
+  end

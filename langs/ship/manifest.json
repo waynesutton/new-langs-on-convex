@@ -1,0 +1,7 @@
+{
+  "id": "ship",
+  "version": "nightly e98ead44 (2026-12-20)",
+  "kind": "native",
+  "artifact": "dist/todo-aarch64-linux",
+  "notes": "ARM Linux only, so check.mjs can't run it on a Mac. Convex runs the 435 cases: npx convex run native:bench '{\"lang\":\"ship\"}'"
+}

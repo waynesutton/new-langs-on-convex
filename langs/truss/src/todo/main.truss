@@ -1,0 +1,84 @@
+// The native ABI: read stdin, run the function its first byte names, write stdout.
+const INPUT_LIMIT: UInt64 = 1048576 // Bytes of stdin, command bytes included.
+
+function write_all(bytes: &Slice<UInt8>) -> () effects { read(bytes), write_stdout } {
+    let mutable at: UInt64 = 0
+    while at < bytes.len { write_byte(bytes[at]); at = at + 1 }
+}
+
+function write_u32(value: UInt32) -> () effects { write_stdout } {
+    write_byte(UInt8(value modulo 256))
+    write_byte(UInt8(value / 256 modulo 256))
+    write_byte(UInt8(value / 65536 modulo 256))
+    write_byte(UInt8(value / 16777216))
+}
+
+function run_clean(title: &Slice<UInt8>) -> ()
+    imports T = Todo
+    effects { read(title), write_stdout }
+{
+    let mutable out: [UInt8; 122] = [0; 122]
+    let size = T.clean(title, &mutable out)
+    write_all(&out[0..size])
+}
+
+function run_view(flags: &Slice<UInt8>, filter: UInt8) -> Bool
+    imports T = Todo
+    effects { host_io, read(flags), write_stdout }
+{
+    let mutable cells = match allocate<UInt32>(flags.len) {
+        Success(owner) => owner,
+        Error(_) => { return false },
+    }
+    defer release_storage(cells)
+    while cells.len < flags.len and initialize_next(cells, 0) {}
+    if flags.len > cells.len or flags.len > INPUT_LIMIT { return false }
+    let count = T.view(flags, filter, &mutable cells)
+    let mutable at: UInt64 = 0
+    while at < count { write_u32(cells[at]); at = at + 1 }
+    true
+}
+
+function run(input: &Slice<UInt8>) -> Bool
+    imports T = Todo
+    effects { host_io, read(input), write_stdout }
+{
+    if input.len == 0 { return false }
+    let command = input[0]
+    if command == 'C' { run_clean(&input[1..input.len]); return true }
+    if command == 'L' { write_u32(UInt32(T.left(&input[1..input.len]))); return true }
+    if input.len == 1 { return false }
+    let digit = input[1]
+    if command == 'V' and digit >= '0' and digit <= '2' {
+        return run_view(&input[2..input.len], digit - '0')
+    }
+    if command == 'B' { return run_bench(digit) }
+    false
+}
+
+// The host operation behind the library's truss/io/files package. It returns
+// the byte count, zero at the end, or a huge value for an error.
+external function host_read(descriptor: UInt32, output: &mutable Slice<UInt8>) -> UnsignedWord
+    effects { host_io, write(output) } = "read";
+
+// Exit 0 on success, 1 for a bad command, 2 without memory, 3 for too much
+// input, 4 for a failed read.
+function main() -> UInt8 effects { host_io, write_stdout } {
+    let mutable input = match allocate<UInt8>(INPUT_LIMIT) {
+        Success(owner) => owner,
+        Error(_) => { return 2 },
+    }
+    defer release_storage(input)
+    let mutable chunk: [UInt8; 4096] = [0; 4096]
+    let mutable count = host_read(0, &mutable chunk)
+    while count != 0 {
+        if count > chunk.len { return 4 }
+        let mutable at: UInt64 = 0
+        while at < count {
+            if initialize_next(input, chunk[at]) == false { return 3 }
+            at = at + 1
+        }
+        count = host_read(0, &mutable chunk)
+    }
+    if run(&input) { 0 } else { 1 }
+}

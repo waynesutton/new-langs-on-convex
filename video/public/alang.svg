@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="136 135 752 752" role="img" aria-label="alang">
+  <style>
+    .crow { fill: #000; stroke: #000; }
+    .twig { stroke: #7c6cf0; }
+    .eye { fill: #7c6cf0; }
+    @media (prefers-color-scheme: dark) {
+      .crow { fill: #e3e6ee; stroke: #e3e6ee; }
+      .twig { stroke: #a598ff; }
+      .eye { fill: #a598ff; }
+    }
+  </style>
+  <defs>
+    <mask id="wing">
+      <rect x="0" y="0" width="1024" height="1024" fill="#fff"/>
+      <path d="M200 662 C 360 648 520 590 560 500 C 575 465 570 438 548 422" fill="none" stroke="#000" stroke-width="14" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <!-- the |> twig, drawn first so the beak sits over it -->
+  <g class="twig" fill="none" stroke-width="30">
+    <path d="M738 208 V 642"/>
+    <path d="M778 346 L 854 425 L 778 504"/>
+  </g>
+  <!-- legs and perch -->
+  <g class="crow" style="fill:none" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M440 688 L 424 716 L 474 792"/>
+    <path d="M496 688 L 500 716 L 552 792"/>
+  </g>
+  <rect class="crow" style="stroke:none" x="418" y="788" width="226" height="26" rx="13"/>
+  <!-- body -->
+  <path class="crow" style="stroke:none" mask="url(#wing)" d="
+    M205 657
+    L380 462
+    C 420 420 452 402 470 382
+    C 500 345 505 292 532 258
+    C 565 222 630 218 668 258
+    L 676 264
+    C 730 268 772 280 790 312
+    L 682 330
+    C 658 342 650 372 660 408
+    C 690 505 660 600 555 657
+    L 500 688
+    L 352 690
+    C 322 718 294 748 272 766
+    C 232 792 182 792 148 778
+    L 262 666
+    Z"/>
+  <!-- eye -->
+  <circle class="eye" cx="620" cy="284" r="15"/>
+</svg>

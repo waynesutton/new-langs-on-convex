@@ -1,0 +1,18 @@
+node_modules
+.DS_Store
+*.log
+.env*
+!.env.example
+.convex
+
+# Compilers and scratch space. Nothing here is needed to run the site.
+/toolchains
+/.tmp
+/.home
+/shots
+/app/dist
+/video/out
+
+# Large Alang builds the site doesn't use. langs/alang/build*.sh remakes them.
+/langs/alang/alang.wasm
+/langs/alang/dist/*darwin*

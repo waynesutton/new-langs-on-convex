@@ -1,0 +1,105 @@
+# Todo core. Flags are '0' open, '1' done. Spec: spec/SPEC.md
+# The wasm backend gives every parameter and result the type i64.
+
+fn is_ws (c:i64) -> b1
+  (c == 32) | (c == 9) | (c == 10) | (c == 13)
+
+fn is_cont (c:i64) -> b1
+  (c >= 128) & (c < 192)
+
+io clean (p:i64, len:i64, out:i64)
+  n = 0
+  pend = 0
+  first_cut = 0
+  i = 0
+  while i < len && n <= 120
+    c = ptr_read_u8 p i
+    if is_ws c
+      if n > 0
+        pend = 1
+      end
+    else
+      if pend == 1
+        if n < 120
+          ptr_write_u8 out n 32
+        elif n == 120
+          first_cut = 32
+        end
+        n += 1
+        pend = 0
+      end
+      if n < 120
+        ptr_write_u8 out n c
+      elif n == 120
+        first_cut = c
+      end
+      n += 1
+    end
+    i += 1
+  end
+  if n > 120
+    n = 120
+    b = first_cut
+    while n > 0 && is_cont b
+      n -= 1
+      b = ptr_read_u8 out n
+    end
+    if n > 0
+      last = ptr_read_u8 out (n - 1)
+      if last == 32
+        n -= 1
+      end
+    end
+  end
+  n
+
+# Writes the index of every flag equal to want (or all flags when want is 0)
+# as u32 little endian, starting at slot k. Returns the next free slot.
+io emit_group (p:i64, len:i64, want:i64, out:i64, k:i64)
+  i = 0
+  while i < len
+    c = ptr_read_u8 p i
+    if want == 0 || c == want
+      ptr_write_i32 out (k * 4) i
+      k += 1
+    end
+    i += 1
+  end
+  k
+
+io view (p:i64, len:i64, filter:i64, out:i64)
+  k = 0
+  if filter == 0
+    k = emit_group p len '0' out 0
+    k = emit_group p len '1' out k
+  elif filter == 1
+    k = emit_group p len '0' out 0
+  else
+    k = emit_group p len '1' out 0
+  end
+  k
+
+io left (p:i64, len:i64)
+  n = 0
+  i = 0
+  while i < len
+    c = ptr_read_u8 p i
+    if c == '0'
+      n += 1
+    end
+    i += 1
+  end
+  n
+
+# Tests (left out of builds by the compiler)
+
+io _clean_is (input:bytes, want:bytes)
+  out = buf_alloc 256
+  n = clean (bytes_ptr input) (bytes_len input) out
+  str_eq out n (bytes_ptr want) (bytes_len want)
+
+io _text (s:i64, n:i64)
+  b = bytes_new 256
+  bytes_push b s n
+  b
+

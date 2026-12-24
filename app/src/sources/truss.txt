@@ -1,0 +1,289 @@
+implementation Core of Todo {
+    private function space(byte: UInt8) -> Bool
+        ensures if result { true } else { byte != 32 and byte != 10 and byte != 13 }
+        terminates
+    {
+        byte == 32 or byte == 9 or byte == 10 or byte == 13
+    }
+
+    function left(flags: &Slice<UInt8>) -> UInt64 {
+        let total = flags.len
+        let mutable count: UInt64 = 0
+        let mutable at: UInt64 = 0
+        proof { assert unfold(opens(snapshot(flags), at)) }
+        while at < flags.len
+            invariant at <= flags.len and count <= at
+            invariant count == opens(snapshot(flags), at)
+            decreases flags.len - at
+        {
+            let next = at + 1
+            proof { assert unfold(opens(snapshot(flags), next)) }
+            if flags[at] == 48 { count = count + 1 }
+            at = next
+        }
+        count
+    }
+
+    // Append one byte that is not a tab or a line break, and keep the promise that
+    // the text holds none. The earlier bytes stay as they were.
+    private function append(out: &mutable Slice<UInt8>, size: UInt64, byte: UInt8) -> UInt64
+        effects { read(out), write(out) }
+        requires size < out.len and byte != 10 and byte != 13
+            and forall(i, size, out[i] != 10)
+            and forall(i, size, out[i] != 13)
+        ensures result == to_natural(size) + 1 and out[size] == byte
+            and (if size > 0 { out[0] == old(out[0]) } else { true })
+            and forall(i, result, out[i] != 10)
+            and forall(i, result, out[i] != 13)
+        terminates
+    {
+        out[size] = byte
+        proof {
+            assert same_elements_range(out, old(out), 0, size)
+            assert if size > 0 { out[0] == old(out[0]) } else { true }
+            assert forall(i, size, out[i] != 10)
+            assert out[size] != 10
+            assert forall(i, to_natural(size) + 1, out[i] != 10)
+            assert forall(i, size, out[i] != 13)
+            assert out[size] != 13
+            assert forall(i, to_natural(size) + 1, out[i] != 13)
+        }
+        size + 1
+    }
+
+    // Start the text with its first visible byte.
+    private function begin(out: &mutable Slice<UInt8>, byte: UInt8) -> UInt64
+        effects { read(out), write(out) }
+        requires 0 < out.len and byte != 32 and byte != 10 and byte != 13
+        ensures result == 1 and out[0] != 32
+            and forall(i, result, out[i] != 10)
+            and forall(i, result, out[i] != 13)
+        terminates
+    {
+        append(out, 0, byte)
+    }
+
+    // Append to text that already starts with a visible byte.
+    private function extend(out: &mutable Slice<UInt8>, size: UInt64, byte: UInt8) -> UInt64
+        effects { read(out), write(out) }
+        requires 0 < size and size < out.len and out[0] != 32
+            and byte != 10 and byte != 13
+            and forall(i, size, out[i] != 10)
+            and forall(i, size, out[i] != 13)
+        ensures result == to_natural(size) + 1 and out[0] != 32
+            and forall(i, result, out[i] != 10)
+            and forall(i, result, out[i] != 13)
+        terminates
+    {
+        let last = append(out, size, byte)
+        proof { assert out[0] != 32 }
+        last
+    }
+
+    // The same, with one space first.
+    private function extend_spaced(out: &mutable Slice<UInt8>, size: UInt64, byte: UInt8) -> UInt64
+        effects { read(out), write(out) }
+        requires 0 < size and to_natural(size) + 1 < out.len and out[0] != 32
+            and byte != 10 and byte != 13
+            and forall(i, size, out[i] != 10)
+            and forall(i, size, out[i] != 13)
+        ensures result == to_natural(size) + 2 and out[0] != 32
+            and forall(i, result, out[i] != 10)
+            and forall(i, result, out[i] != 13)
+        terminates
+    {
+        let spaced = append(out, size, 32)
+        proof { assert out[0] != 32 }
+        let last = append(out, spaced, byte)
+        proof { assert out[0] != 32 }
+        last
+    }
+
+    private function step(out: &mutable Slice<UInt8>, size: UInt64, byte: UInt8, gap: Bool) -> UInt64
+        effects { read(out), write(out) }
+        requires 0 < size and to_natural(size) + 1 < out.len and out[0] != 32
+            and byte != 10 and byte != 13
+            and forall(i, size, out[i] != 10)
+            and forall(i, size, out[i] != 13)
+        ensures size < result and result <= to_natural(size) + 2 and out[0] != 32
+            and forall(i, result, out[i] != 10)
+            and forall(i, result, out[i] != 13)
+        terminates
+    {
+        if gap { return extend_spaced(out, size, byte) }
+        extend(out, size, byte)
+    }
+
+    // Copy the rest of a title whose first visible byte is already in `out`, with
+    // each run of whitespace as one space. Past 120 bytes only the first removed
+    // byte matters, so stop there.
+    private function squeeze(title: &Slice<UInt8>, start: UInt64, out: &mutable Slice<UInt8>) -> UInt64
+        effects { read(title), read(out), write(out) }
+        requires out.len >= 122 and start <= title.len and out[0] != 32
+            and forall(i, 1, out[i] != 10)
+            and forall(i, 1, out[i] != 13)
+        ensures 0 < result and result <= 122 and out[0] != 32
+            and forall(i, result, out[i] != 10)
+            and forall(i, result, out[i] != 13)
+        terminates
+    {
+        let mutable at = start
+        let mutable size: UInt64 = 1
+        let mutable gap = false
+        while at < title.len and size <= 120
+            invariant at <= title.len and 0 < size and size <= 122 and out[0] != 32
+            invariant forall(i, size, out[i] != 10)
+            invariant forall(i, size, out[i] != 13)
+            decreases title.len - at
+        {
+            let byte = title[at]
+            at = at + 1
+            if space(byte) { gap = true } else {
+                let next = step(out, size, byte, gap)
+                size = next
+                gap = false
+            }
+        }
+        size
+    }
+
+    // Where to cut: at 120, or further left so no UTF-8 character is split.
+    private function boundary(out: &Slice<UInt8>, size: UInt64) -> UInt64
+        effects { read(out) }
+        requires out.len >= 122
+        ensures result <= 120 and result <= size
+        terminates
+    {
+        if size <= 120 { return size }
+        let mutable cut: UInt64 = 120
+        while cut > 0 and out[cut] >= 128 and out[cut] < 192
+            invariant cut <= 120
+            decreases cut
+        {
+            cut = cut - 1
+        }
+        cut
+    }
+
+    // Only a cut can leave a trailing space, and at most one. Written as a loop,
+    // the exit test itself proves that the result does not end in a space.
+    private function trim(out: &Slice<UInt8>, end: UInt64) -> UInt64
+        effects { read(out) }
+        requires end <= out.len
+        ensures result <= end and (if result > 0 { out[result - 1] != 32 } else { true })
+        terminates
+    {
+        let mutable cut = end
+        while cut > 0 and out[cut - 1] == 32
+            invariant cut <= end
+            decreases cut
+        {
+            cut = cut - 1
+        }
+        cut
+    }
+
+    function clean(title: &Slice<UInt8>, out: &mutable Slice<UInt8>) -> UInt64 {
+        let mutable at: UInt64 = 0
+        while at < title.len and space(title[at])
+            invariant at <= title.len
+            decreases title.len - at
+        {
+            at = at + 1
+        }
+        if at == title.len { return 0 }
+        let first = title[at]
+        if space(first) { return 0 }
+        begin(out, first);
+        let size = squeeze(title, at + 1, out)
+        let cut = boundary(&out, size)
+        trim(&out, cut)
+    }
+
+    // Append one index and keep the promise that every index is below `bound`.
+    private function put(out: &mutable Slice<UInt32>, slot: UInt64, value: UInt32, bound: UInt64) -> UInt64
+        effects { read(out), write(out) }
+        requires slot < out.len and value < bound and forall(i, slot, out[i] < bound)
+        ensures result == to_natural(slot) + 1 and forall(i, result, out[i] < bound)
+        terminates
+    {
+        out[slot] = value
+        proof {
+            assert same_elements_range(out, old(out), 0, slot)
+            assert forall(i, slot, out[i] < bound)
+            assert out[slot] < bound
+            assert forall(i, to_natural(slot) + 1, out[i] < bound)
+        }
+        slot + 1
+    }
+
+    // Write the indexes of the open todos from the start of `out`.
+    private function add_open(flags: &Slice<UInt8>, out: &mutable Slice<UInt32>) -> UInt64
+        effects { read(flags), read(out), write(out) }
+        requires flags.len <= out.len and flags.len <= 4294967295
+        ensures result == opens(snapshot(flags), flags.len) and result <= flags.len
+            and forall(i, result, out[i] < flags.len)
+        terminates
+    {
+        let total = flags.len
+        let mutable count: UInt64 = 0
+        let mutable at: UInt64 = 0
+        proof { assert unfold(opens(snapshot(flags), at)) }
+        while at < flags.len
+            invariant at <= flags.len and count <= at
+            invariant count == opens(snapshot(flags), at)
+            invariant forall(i, count, out[i] < flags.len)
+            decreases flags.len - at
+        {
+            let next = at + 1
+            proof { assert unfold(opens(snapshot(flags), next)) }
+            if flags[at] == 48 { count = put(out, count, UInt32(at), total) }
+            at = next
+        }
+        count
+    }
+
+    // Write the indexes of the done todos after the first `start` entries.
+    private function add_done(flags: &Slice<UInt8>, start: UInt64, out: &mutable Slice<UInt32>) -> UInt64
+        effects { read(flags), read(out), write(out) }
+        requires flags.len <= out.len and flags.len <= 4294967295
+            and to_natural(start) + dones(snapshot(flags), flags.len) <= flags.len
+            and start <= flags.len and forall(i, start, out[i] < flags.len)
+        ensures result == to_natural(start) + dones(snapshot(flags), flags.len) and result <= flags.len
+            and forall(i, result, out[i] < flags.len)
+        terminates
+    {
+        let total = flags.len
+        let mutable count = start
+        let mutable at: UInt64 = 0
+        proof { assert unfold(dones(snapshot(flags), at)) }
+        while at < flags.len
+            invariant at <= flags.len and count <= flags.len
+            invariant count == to_natural(start) + dones(snapshot(flags), at)
+            invariant forall(i, count, out[i] < flags.len)
+            decreases flags.len - at
+        {
+            let next = at + 1
+            proof { assert unfold(dones(snapshot(flags), next)) }
+            proof { apply grows(flags, next, total) }
+            if flags[at] == 49 { count = put(out, count, UInt32(at), total) }
+            at = next
+        }
+        proof {
+            assert at == flags.len
+            assert dones(snapshot(flags), at) == dones(snapshot(flags), flags.len)
+            assert count == to_natural(start) + dones(snapshot(flags), flags.len)
+            assert forall(i, count, out[i] < flags.len)
+        }
+        count
+    }
+
+    function view(flags: &Slice<UInt8>, filter: UInt8, out: &mutable Slice<UInt32>) -> UInt64 {
+        let total = flags.len
+        proof { apply fits(flags, total) }
+        if filter == 2 { return add_done(flags, 0, out) }
+        let open = add_open(flags, out)
+        if filter == 1 { return open }
+        add_done(flags, open, out)
+    }
+}

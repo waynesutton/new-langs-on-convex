@@ -1,0 +1,196 @@
+import { useQuery } from "convex/react";
+import { api } from "../convex/_generated/api";
+import { LANGS, type Lang } from "./data/languages";
+import { Race } from "./Race";
+import { useSource } from "./SourceView";
+import { bytes, Link, Mark, ns, Out, Segments, ThemeSwitch, useParam } from "./ui";
+
+type Metric = "view10kNs" | "left10kNs" | "cleanNs" | "size" | "buildMs" | "lines";
+const METRICS: { value: Metric; label: string; about: string }[] = [
+  { value: "view10kNs", label: "Sort 10k", about: "Time to put 10,000 todos in display order, on Convex." },
+  { value: "left10kNs", label: "Count 10k", about: "Time to count the open todos in a list of 10,000, on Convex." },
+  { value: "cleanNs", label: "Clean title", about: "Time to tidy one 56-byte title, on Convex." },
+  { value: "size", label: "Size", about: "What ships to Convex for the todo core, before compression." },
+  { value: "buildMs", label: "Build", about: "Median clean build on an Apple M5 Pro." },
+  { value: "lines", label: "Lines", about: "Lines of source for the todo core, without blanks or comments." },
+];
+const fmt = (m: Metric, n: number) => (m === "size" ? bytes(n) : m === "lines" ? `${n}` : m === "buildMs" ? ns(n * 1e6) : ns(n));
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+const MISSING: Partial<Record<Metric, string>> = {
+  size: "TypeScript ships inside the app bundle.",
+  buildMs: "Ship builds on Linux. TypeScript has no build.",
+};
+// Plain words for the units on screen, because µs means nothing to most people.
+const TIMES = "µs is a microsecond, a millionth of a second. 1,000\u00a0ns make 1\u00a0µs, and 1,000\u00a0µs make 1\u00a0ms.";
+const UNITS: Record<Metric, string> = {
+  view10kNs: TIMES, left10kNs: TIMES, cleanNs: TIMES,
+  size: "1,000\u00a0B (bytes) make 1\u00a0KB, and 1,000\u00a0KB make 1\u00a0MB.",
+  buildMs: "ms is a millisecond, a thousandth of a second.",
+  lines: "",
+};
+const times = (n: number) => (n < 1.05 ? "about even" : `${n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString("en-US")}x`);
+const RUNNING = LANGS.filter((l) => l.run);
+const NOT_RUNNING = LANGS.filter((l) => !l.run);
+
+function Results() {
+  const [metric, setMetric] = useParam<Metric>("by", METRICS.map((m) => m.value), "view10kNs");
+  const live = useQuery(api.bench.latest);
+  const onConvex = metric !== "size" && metric !== "buildMs" && metric !== "lines";
+  const value = (l: Lang) => (onConvex ? live?.find((r) => r.lang === l.id)?.[metric] || undefined : l[metric]);
+  const rows = RUNNING.map((l) => ({ l, n: value(l) })).sort((a, b) => (a.n ?? Infinity) - (b.n ?? Infinity));
+  const known = rows.flatMap((r) => r.n ?? []);
+  const min = Math.min(...known), max = Math.max(...known);
+  // Results span three orders of magnitude, so the lanes use a log scale and say so.
+  const place = (n?: number) => (n === undefined || max === min ? 0 : 100 - (100 * Math.log(n / min)) / Math.log(max / min));
+  // Mutations and actions run on different machines, so their times never share a ranking.
+  const groups = onConvex
+    ? [
+        { title: "Inside a mutation", about: "These timings barely move between runs.", rows: rows.filter((r) => r.l.run === "mutation") },
+        { title: "Inside an action", about: "These are rough. The same program moved up to 5x.", rows: rows.filter((r) => r.l.run === "action") },
+      ]
+    : [{ title: "First four", about: "Ranked across all eight.", rows: rows.slice(0, 4) }, { title: "The other four", about: MISSING[metric] ?? "Same scale as the first four.", rows: rows.slice(4) }];
+  return (
+    <section id="results" aria-labelledby="results-h">
+      <div className="sectionhead">
+        <h2 id="results-h">Results</h2>
+        <Segments className="metrics" label="Measure" value={metric} onChange={setMetric} options={METRICS} />
+      </div>
+      <p className="about metricabout">{METRICS.find((m) => m.value === metric)!.about} Further right is better, on a log scale.</p>
+      <div className="groups">
+        {groups.map((g) => (
+          <div key={g.title}>
+            <h3>{g.title}</h3>
+            <p className="about">{g.about}</p>
+            <ol className="rows">
+              {g.rows.map(({ l, n }) => (
+                <li key={l.id} style={{ viewTransitionName: `row-${l.id}` }}>
+                  <Link to={`/${l.id}`} className="result">
+                    <span className="name" translate="no">{l.name}</span>
+                    <span className="lane" aria-hidden="true">
+                      <span className={n === undefined ? "runner" : "runner trail"} style={{ transform: `translateX(${place(n)}%)` }}><Mark lang={l} size={32} /></span>
+                    </span>
+                    <span className="num">
+                      {n !== undefined ? fmt(metric, n) : onConvex && !live ? "…" : "n/a"}
+                      {n !== undefined && <small> {n === (onConvex ? g.rows[0].n : min) ? "best" : times(n / (onConvex ? g.rows[0].n! : min))}</small>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+      <p className="about">
+        {UNITS[metric]} {onConvex ? "2x means twice the time of the best in its group." : metric === "buildMs" ? "2x means twice the time of the best." : "2x means twice as much as the best."}
+      </p>
+      <p className="about">
+        {onConvex && <>Compare within a group, not across: the two groups ran on different Convex machines. Between sessions Mk sorted in 19 to 91&nbsp;µs, and Ship in 112 to 585&nbsp;µs. </>}
+        Every language passed the same 435 checks.
+      </p>
+    </section>
+  );
+}
+
+function Languages() {
+  const [id, setId] = useParam("code", RUNNING.map((l) => l.id), "blood");
+  const l = RUNNING.find((r) => r.id === id)!;
+  const source = useSource(l.source);
+  const [from, to] = l.peek ?? [1, 1];
+  const lines = source.split("\n").slice(from - 1, to);
+  // Drop the indent the function had inside its module.
+  const indent = Math.min(...lines.filter((s) => s.trim()).map((s) => s.length - s.trimStart().length));
+  const code = lines.map((s) => s.slice(indent)).join("\n");
+  return (
+    <section id="apps" aria-labelledby="apps-h">
+      <h2 id="apps-h">Same function, {WORDS[RUNNING.length] ?? RUNNING.length} languages</h2>
+      <p className="about">This one counts the todos you haven’t finished. Pick a language, read it, then open its app.</p>
+      <div className="explorer">
+        <div className="picker" role="group" aria-label="Language">
+          {RUNNING.map((r) => (
+            <button key={r.id} type="button" aria-pressed={r.id === id} onClick={() => setId(r.id)}>
+              <Mark lang={r} size={36} /><span className="name" translate="no">{r.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="reading">
+          <pre key={l.id} tabIndex={0} role="region" aria-label={`Counting function in ${l.name}`} translate="no"><code>{code}</code></pre>
+          <div className="profile">
+            <div>
+              <h3 translate="no">{l.name}</h3>
+              <p className="soft">{l.by}</p>
+            </div>
+            <div className="says">
+              <p>{l.about}</p>
+              <p className="soft">{l.note}</p>
+            </div>
+            <div className="actions">
+              <Link to={`/${l.id}`} className="btn solid">Open the {l.name} app</Link>
+              {l.docs && <Out href={l.docs} className="btn">Docs</Out>}
+              {l.repo && <Out href={l.repo} className="btn">Repo</Out>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Landing() {
+  const fresh = RUNNING.length - 1; // TypeScript is the baseline, not a new language.
+  return (
+    <div className="page">
+      <a className="skip" href="#main">Skip to content</a>
+      <header className="bar">
+        <span className="brand"><img src="/favicon.svg" alt="" width="28" height="28" /><span>Lang bench</span></span>
+        <nav aria-label="Page"><a href="#results">Results</a><a href="#apps">Languages</a><a href="#method">Method</a></nav>
+        <ThemeSwitch />
+      </header>
+      <main id="main">
+        <div className="hero">
+          <div className="pitch">
+            <h1>One todo app, {WORDS[fresh] ?? fresh} new languages, all on Convex</h1>
+            <p>Convex functions can run WebAssembly, and Convex actions can run a Linux program. So I rebuilt the same todo core in languages most people haven’t tried yet, and timed them.</p>
+          </div>
+          <Race />
+        </div>
+        <Results />
+        <Languages />
+        <section id="method" aria-labelledby="method-h">
+          <h2 id="method-h">How it works</h2>
+          <div className="method">
+            <div><h3>One spec</h3><p>Three functions: tidy a title, put todos in order, count what’s left. No AI in the app.</p></div>
+            <div><h3>One test set</h3><p>435 cases, including emoji sitting on the 120-byte cut. A language gets an app only if it passes all of them.</p></div>
+            <div><h3>Two ways in</h3><p>WebAssembly modules run inside the mutation or query itself. Native programs run in a Convex action, which saves the result in one mutation.</p></div>
+            <div><h3>Real timings</h3><p>Convex numbers are the median of 21 batches on this Convex production deployment. Action rows are the median of seven runs. The race runs in your browser.</p></div>
+          </div>
+          <div className="limits">
+            <p>These are small kernels, so they measure tight loops and startup. They don’t tell you which language to build a company on. Several of these projects, including Blood, Ship and Rattle, say they aren’t ready for production.</p>
+            <p>Lists belong to your browser, hold 30 todos, and are cleared every hour.</p>
+          </div>
+        </section>
+        {NOT_RUNNING.length > 0 && (
+          <section aria-labelledby="not-h">
+            <h2 id="not-h">Not running yet</h2>
+            <div className="waiting">
+              {NOT_RUNNING.map((l) => (
+                <div key={l.id}>
+                  <h3 translate="no">{l.name}</h3>
+                  <p className="soft">{l.why}</p>
+                  <p>{l.about} {l.note}</p>
+                  <p className="textlinks">
+                    {l.docs && <Out href={l.docs}>{l.name} docs</Out>}
+                    {l.repo && <Out href={l.repo}>{l.name} repo</Out>}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+      <footer>
+        <nav className="textlinks" aria-label="Todo apps">{RUNNING.map((l) => <Link key={l.id} to={`/${l.id}`} translate="no">{l.name}</Link>)}</nav>
+        <p>Built on <Out href="https://docs.convex.dev/functions/runtimes#running-webassembly">Convex</Out> with <Out href="https://www.convex.dev/components/static-hosting">static hosting</Out> and the <Out href="https://www.convex.dev/components/rate-limiter">rate limiter</Out>. Logos belong to their projects.</p>
+      </footer>
+    </div>
+  );
+}

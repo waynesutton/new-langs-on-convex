@@ -1,0 +1,9 @@
+{
+  "id": "zerolang",
+  "version": "0.17.0",
+  "kind": "wasm",
+  "artifact": "dist/todo.wasm",
+  "inPtr": 65536,
+  "outPtr": 262144,
+  "notes": "Hand-authored wasm bytes, wasm32-browser profile. Memory fixed at 13 pages, no memory.grow. Accepts up to 131072 input bytes; larger lengths or pointers above 262144 trap."
+}

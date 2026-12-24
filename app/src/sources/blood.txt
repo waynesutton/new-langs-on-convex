@@ -1,0 +1,71 @@
+/// Todo core: clean, view and left, exported with the C ABI of wasm32.
+namespace todo;
+
+const CAP: u64 = 4096
+const LIMIT: u64 = 120
+
+/// The host's clean output buffer. The ABI passes only its address.
+@repr(C)
+pub struct Title { bytes: [u8; 4096] }
+
+/// The host's view output buffer, one u32 per shown todo.
+@repr(C)
+pub struct Indexes { at: [u32; 100000] }
+
+fn is_space(b: u8) -> bool { b == ' ' || b == '\t' || b == '\n' || b == '\r' }
+
+@export("clean")
+pub fn clean(title: [u8], mut out: Title) -> u32 {
+    let n: u64 = 0
+    let gap = false
+    for b in title {
+        if is_space(b) {
+            gap = n > 0
+        } else {
+            if gap {
+                out.bytes[n] = ' '
+                n += 1
+                gap = false
+            }
+            out.bytes[n] = b
+            n += 1
+        }
+    }
+    if n > LIMIT {
+        n = LIMIT
+        while n > 0 && out.bytes[n] >= 0x80 && out.bytes[n] < 0xC0 { n -= 1 }
+        if n > 0 && out.bytes[n - 1] == ' ' { n -= 1 }
+    }
+    n.to_u32()
+}
+
+@export("view")
+pub fn view(flags: [u8], filter: u32, mut out: Indexes) -> u32 {
+    let n: u64 = 0
+    if filter != 2 {
+        for i in 0..flags.len() {
+            if flags[i] == '0' {
+                out.at[n] = i.to_u32()
+                n += 1
+            }
+        }
+    }
+    if filter != 1 {
+        for i in 0..flags.len() {
+            if flags[i] == '1' {
+                out.at[n] = i.to_u32()
+                n += 1
+            }
+        }
+    }
+    n.to_u32()
+}
+
+@export("left")
+pub fn left(flags: [u8]) -> u32 {
+    let n: u32 = 0
+    for b in flags {
+        if b == '0' { n += 1 }
+    }
+    n
+}

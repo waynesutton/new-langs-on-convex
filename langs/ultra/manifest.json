@@ -1,0 +1,2 @@
+{ "id": "ultra", "version": "0.83.0", "kind": "wasm", "artifact": "todo.wasm", "inPtr": 131072, "outPtr": 262144,
+  "notes": "ultrac emits i64 exports only and has no --strip. src/abi32.ultra (run by build.sh) adds i32 wrappers and drops the source capsule." }

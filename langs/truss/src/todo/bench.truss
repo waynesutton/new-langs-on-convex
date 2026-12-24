@@ -1,0 +1,85 @@
+// B1 clean, B2 view of 10,000 flags, B3 left of 10,000 flags. Prints the
+// median nanoseconds per call over 31 batches of about 10 ms.
+const FLAGS: UInt64 = 10000
+const BATCHES: UInt64 = 31
+
+// The host operation behind the library's truss/system/clock package.
+external function host_clock(clock: UInt32) -> UnsignedWord effects { host_io } = "monotonic_clock";
+
+// Clock 1 is monotonic on Linux and unknown on macOS (zero). Clock 6 is monotonic on macOS.
+function now() -> UInt64 effects { host_io } {
+    let linux = host_clock(1)
+    if linux != 0 { linux } else { host_clock(6) }
+}
+
+// The same generator as spec/cases.mjs with seed 1.
+function fill(flags: &mutable Slice<UInt8>) -> () effects { write(flags) } {
+    let mutable seed: UInt32 = 1
+    let mutable at: UInt64 = 0
+    while at < flags.len {
+        seed = wrapping_add(wrapping_multiply(seed, 1664525), 1013904223)
+        flags[at] = if seed <= 1717986918 { '1' } else { '0' }
+        at = at + 1
+    }
+}
+
+// Returns a value built from every result so no call can be dropped.
+function repeat(work: UInt8, calls: UInt64, title: &Slice<UInt8>, flags: &Slice<UInt8>, cells: &mutable Slice<UInt32>)
+    -> UInt64
+    imports T = Todo
+    effects { read(title), read(flags), read(cells), write(cells) }
+    requires flags.len <= cells.len and flags.len <= 4294967295
+{
+    let mutable out: [UInt8; 122] = [0; 122]
+    let mutable sum: UInt64 = 0
+    let mutable call: UInt64 = 0
+    while call < calls {
+        let size = if work == '1' { T.clean(title, &mutable out) }
+            else { if work == '2' { T.view(flags, 0, cells) } else { T.left(flags) } }
+        sum = wrapping_add(sum, size)
+        call = call + 1
+    }
+    sum
+}
+
+function print_number(value: UInt64) -> () effects { write_stdout } {
+    let mutable text: [UInt8; 21] = [0; 21]
+    text[20] = '\n'
+    let mutable at: UInt64 = 20
+    let mutable rest = value
+    while at == 20 or rest > 0 {
+        at = at - 1
+        text[at] = '0' + UInt8(rest modulo 10)
+        rest = rest / 10
+    }
+    write_all(&text[at..21])
+}
+
+function run_bench(work: UInt8) -> Bool effects { host_io, write_stdout } {
+    if work < '1' or work > '3' { return false }
+    let title = "  Ship   the \t benchmark  before  the café ☕ closes  "
+    let mutable flags: [UInt8; FLAGS] = [0; FLAGS]
+    fill(&mutable flags)
+    let mutable cells: [UInt32; FLAGS] = [0; FLAGS]
+    let mutable check: UInt64 = 0
+    let mutable calls: UInt64 = 0
+    let warm = now()
+    while now() - warm < 150000000 {
+        check = wrapping_add(check, repeat(work, 16, &title, &flags, &mutable cells))
+        calls = calls + 16
+    }
+    let per = calls / 15 + 1
+    let mutable times: [UInt64; BATCHES] = [0; BATCHES]
+    let mutable batch: UInt64 = 0
+    while batch < BATCHES {
+        let start = now()
+        check = wrapping_add(check, repeat(work, per, &title, &flags, &mutable cells))
+        let time = (now() - start) / per
+        let mutable at = batch
+        while at > 0 and times[at - 1] > time { times[at] = times[at - 1]; at = at - 1 }
+        times[at] = time
+        batch = batch + 1
+    }
+    print_number(times[BATCHES / 2])
+    check != 0
+}

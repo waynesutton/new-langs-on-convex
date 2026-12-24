@@ -1,0 +1,7 @@
+{
+  "id": "mk",
+  "version": "0.15.0",
+  "kind": "native",
+  "artifact": "dist/todocore-aarch64-macos",
+  "notes": "Mk 0.15.0 release build. Linux aarch64 and x86_64 static executables are built by the same build.sh. No official wasm target."
+}
